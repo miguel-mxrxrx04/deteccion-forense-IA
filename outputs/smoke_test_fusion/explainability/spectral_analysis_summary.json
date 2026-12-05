@@ -1,0 +1,7 @@
+{
+  "n_real_analyzed": 25,
+  "n_ai_analyzed": 25,
+  "high_freq_spectral_gap_ai_minus_real": -0.07678259091783533,
+  "p2_hf_gap_pix2pix_minus_real": -0.04204910549177935,
+  "p2_hf_gap_ddim_minus_real": -0.010054904640470246
+}

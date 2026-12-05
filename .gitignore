@@ -1,0 +1,23 @@
+# Entornos y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.vscode/
+
+# Datasets descargados (se reproducen ejecutando src/data/download.py)
+data/genimage_sd14_stratified/
+*.zip
+*.tar.gz
+*.parquet
+
+# Checkpoints pesados (mantener solo figuras PNG/PDF y métricas JSON/CSV en outputs/)
+outputs/**/*.pt
+outputs/**/*.pth
+outputs/**/*.h5
+outputs/**/*.ckpt
+!outputs/**/*.png
+!outputs/**/*.pdf
+!outputs/**/*.json
+!outputs/**/*.csv

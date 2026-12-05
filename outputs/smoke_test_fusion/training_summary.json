@@ -1,0 +1,31 @@
+{
+  "experiment": "smoke_test_fusion",
+  "architecture": "forensic_fusion",
+  "from_scratch": true,
+  "seed": 42,
+  "param_stats": {
+    "total": 7879694,
+    "trainable": 7877444,
+    "frozen": 2250
+  },
+  "best_monitor_value": 0.512,
+  "total_training_seconds": 5.398601531982422,
+  "history": [
+    {
+      "epoch": 1,
+      "lr": 2.9999999999999997e-06,
+      "train_loss": 0.6962995926539103,
+      "train_auc": 0.41055145462440296,
+      "train_bal_acc": 0.48132870169344333,
+      "val_loss": 0.6932075023651123,
+      "val_auc": 0.512,
+      "val_bal_acc": 0.5,
+      "val_f1": 0.6666666666666666,
+      "val_eer": 0.5,
+      "epoch_seconds": 5.352110385894775,
+      "gate_rgb": 0.35587847232818604,
+      "gate_srm": 0.3380253314971924,
+      "gate_fft": 0.3060961961746216
+    }
+  ]
+}

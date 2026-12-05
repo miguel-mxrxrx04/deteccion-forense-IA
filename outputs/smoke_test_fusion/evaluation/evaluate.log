@@ -1,0 +1,16 @@
+2026-12-05 19:09:07 | INFO | Loaded checkpoint: outputs/smoke_test_fusion/best_model.pt (arch=forensic_fusion)
+2026-12-05 19:09:08 | INFO | Registered OOD split 'OOD Cross-Gen (P2)' (108 images).
+2026-12-05 19:09:08 | INFO | Registered OOD split 'OOD Pix2Pix (cGAN)' (46 images).
+2026-12-05 19:09:08 | INFO | Registered OOD split 'OOD DDIM (Diff)' (90 images).
+2026-12-05 19:09:09 | INFO | [Clean Test        ] AUC=0.4888 | BalAcc=0.5000 | F1=0.6667 | EER=0.5200
+2026-12-05 19:09:10 | INFO | [JPEG Q=90         ] AUC=0.4904 | BalAcc=0.5000 | F1=0.6667 | EER=0.5200
+2026-12-05 19:09:10 | INFO | [JPEG Q=75         ] AUC=0.4672 | BalAcc=0.5000 | F1=0.6667 | EER=0.5000
+2026-12-05 19:09:11 | INFO | [JPEG Q=50         ] AUC=0.4648 | BalAcc=0.5000 | F1=0.6667 | EER=0.5200
+2026-12-05 19:09:12 | INFO | [Resize 0.75x      ] AUC=0.6408 | BalAcc=0.5000 | F1=0.6667 | EER=0.4200
+2026-12-05 19:09:13 | INFO | [Resize 0.50x      ] AUC=0.7136 | BalAcc=0.5000 | F1=0.6667 | EER=0.3600
+2026-12-05 19:09:14 | INFO | [Blur sigma=1.0    ] AUC=0.6840 | BalAcc=0.5000 | F1=0.6667 | EER=0.3000
+2026-12-05 19:09:14 | INFO | [Blur sigma=2.0    ] AUC=0.6168 | BalAcc=0.5000 | F1=0.6667 | EER=0.4200
+2026-12-05 19:09:15 | INFO | [OOD Cross-Gen (P2)] AUC=0.2513 | BalAcc=0.5000 | F1=0.8511 | EER=0.7071
+2026-12-05 19:09:15 | INFO | [OOD Pix2Pix (cGAN)] AUC=0.1746 | BalAcc=0.5000 | F1=0.5625 | EER=0.7996
+2026-12-05 19:09:16 | INFO | [OOD DDIM (Diff)   ] AUC=0.2719 | BalAcc=0.5000 | F1=0.8158 | EER=0.7200
+2026-12-05 19:09:17 | INFO | Evaluation artifacts (300 DPI) saved to /home/miguelspc/projects/deteccion-forense-IA/outputs/smoke_test_fusion/evaluation

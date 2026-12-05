@@ -1,0 +1,6 @@
+2026-12-05 19:08:35 | INFO | Experiment: smoke_test_fusion | Arch: forensic_fusion (from scratch, seed=42) | Device: cuda | AMP: True
+2026-12-05 19:08:35 | INFO | Dataset sizes -> train: 100 {'real': 50, 'ai': 50} | val: 50 {'real': 25, 'ai': 25} | test: 50 {'real': 25, 'ai': 25}
+2026-12-05 19:08:35 | INFO | Model parameters -> total: 7,879,694 | trainable: 7,877,444 | frozen (30-SRM bank): 2,250
+2026-12-05 19:08:41 | INFO | Epoch 01/01 (5.4s) | Train Loss=0.6963 AUC=0.4106 | Val Loss=0.6932 AUC=0.5120 BalAcc=0.5000 EER=0.5000 | Gates: RGB=0.36, SRM=0.34, FFT=0.31
+2026-12-05 19:08:41 | INFO |   -> Saved best checkpoint (auc=0.5120) to outputs/smoke_test_fusion/best_model.pt
+2026-12-05 19:08:41 | INFO | Training completed in 0.09 min. Best model: outputs/smoke_test_fusion/best_model.pt
