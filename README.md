@@ -96,6 +96,10 @@ deteccion-forense-IA/
 │   └── utils.py
 ├── outputs/                     # Resultados de cada experimento
 ├── EXPLICACION_TECNICA.md       # Documentación técnica detallada
+├── kaggle/                      # Notebooks para ejecutar el proyecto en Kaggle
+│   ├── 01_prueba_corta.ipynb
+│   ├── 02_crear_dataset.ipynb
+│   └── 03_entrenar.ipynb
 └── requirements.txt
 ```
 
