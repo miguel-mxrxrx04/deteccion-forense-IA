@@ -218,13 +218,19 @@ def run_training(cfg: Dict[str, Any]) -> Path:
     trainable_params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=wd)
 
-    def lr_lambda(epoch: int) -> float:
-        if warmup_epochs > 0 and epoch < warmup_epochs:
-            return float(epoch + 1) / float(warmup_epochs)
-        progress = float(epoch - warmup_epochs) / float(max(1, epochs - warmup_epochs))
-        return max(0.01, 0.5 * (1.0 + np.cos(np.pi * progress)))
-
-    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lr_lambda)
+    cosine_epochs = max(1, epochs - warmup_epochs)
+    cosine_sched = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=cosine_epochs, eta_min=lr * 0.01
+    )
+    if warmup_epochs > 0:
+        warmup_sched = torch.optim.lr_scheduler.LinearLR(
+            optimizer, start_factor=1.0 / float(warmup_epochs + 1), end_factor=1.0, total_iters=warmup_epochs
+        )
+        scheduler: torch.optim.lr_scheduler.LRScheduler = torch.optim.lr_scheduler.SequentialLR(
+            optimizer, schedulers=[warmup_sched, cosine_sched], milestones=[warmup_epochs]
+        )
+    else:
+        scheduler = cosine_sched
     scaler = torch.amp.GradScaler(device=device.type, enabled=use_amp)
 
     best_score = -np.inf if monitor == "auc" else np.inf

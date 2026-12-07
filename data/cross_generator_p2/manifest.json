@@ -1,4 +1,8 @@
 {
+  "resolution": "64x64",
+  "recovery_method": "center_cell_point_sampling",
+  "local_weights_available": false,
+  "weights_note": "Practice 2 notebooks ran on Kaggle (/kaggle/working/); no .keras/.h5 weights are stored locally. All unique final-model samples embedded in notebook outputs were extracted and deduplicated at native 64x64 resolution.",
   "counts": {
     "real_celeba": 28,
     "fake_pix2pix": 18,

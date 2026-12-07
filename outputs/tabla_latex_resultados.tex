@@ -1,0 +1,70 @@
+% ==============================================================================
+% Tablas LaTeX generadas automáticamente (booktabs) — Proyecto Final UPM
+% Copiar y pegar en Overleaf (requiere \usepackage{booktabs})
+% ==============================================================================
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Estudio de ablación \textit{in-domain} sobre GenImage (Stable Diffusion v1.4, parches nativos $64\times64$, $N=1\,500$). Todos los modelos entrenados desde cero (\texttt{seed=42}).}
+\label{tab:ablation_indomain}
+\begin{tabular}{lcccccc}
+\toprule
+Modelo (Rama) & \#Parám. & AUC-ROC $\uparrow$ & Bal. Acc. $\uparrow$ & F1-Score $\uparrow$ & EER $\downarrow$ & AUC (4-Quad) $\uparrow$ \\
+\midrule
+M1: RGB-Only & 2.97\,M & 0.9603 & 0.8900 & 0.8893 & 0.1107 & 0.9772 \\
+M2: SRM-Only (30 HPF) & 2.98\,M & 0.9977 & \textbf{0.9880} & \textbf{0.9880} & 0.0100 & 0.9983 \\
+M3: FFT-Only (2D+1D) & 1.53\,M & 0.9867 & 0.9433 & 0.9430 & 0.0547 & 0.9988 \\
+M4: Forensic Fusion & 7.88\,M & \textbf{0.9997} & 0.9833 & 0.9836 & \textbf{0.0087} & \textbf{0.9997} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Test de robustez forense ante degradaciones post-procesado sobre Test \textit{In-Domain} ($64\times64$ nativo). Se reporta AUC-ROC $\uparrow$ (arriba) y EER $\downarrow$ (abajo).}
+\label{tab:robustness}
+\begin{tabular}{lccccc}
+\toprule
+Modelo (AUC-ROC $\uparrow$ / EER $\downarrow$) & Limpio & JPEG $Q{=}90$ & JPEG $Q{=}75$ & JPEG $Q{=}50$ & Reesc. $0.5\times$ \\
+\midrule
+M1: RGB-Only (AUC) & 0.9603 & 0.9415 & \textbf{0.9255} & \textbf{0.9117} & \textbf{0.7981} \\
+M2: SRM-Only (30 HPF) (AUC) & 0.9977 & 0.9493 & 0.9081 & 0.8512 & 0.6091 \\
+M3: FFT-Only (2D+1D) (AUC) & 0.9867 & 0.8634 & 0.8190 & 0.7706 & 0.5385 \\
+M4: Forensic Fusion (AUC) & \textbf{0.9997} & \textbf{0.9529} & 0.9227 & 0.8885 & 0.7745 \\
+\midrule
+M1: RGB-Only (EER) & 0.1107 & 0.1373 & \textbf{0.1527} & \textbf{0.1747} & \textbf{0.2740} \\
+M2: SRM-Only (30 HPF) (EER) & 0.0100 & \textbf{0.1207} & 0.1680 & 0.2400 & 0.4173 \\
+M3: FFT-Only (2D+1D) (EER) & 0.0547 & 0.2147 & 0.2553 & 0.3000 & 0.4733 \\
+M4: Forensic Fusion (EER) & \textbf{0.0087} & 0.1227 & 0.1600 & 0.2013 & 0.2813 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Generalización \textit{zero-shot cross-generator} sobre los generadores propios de la Práctica 2 a resolución nativa $64\times64$ (entrenados sobre CelebAMask-HQ).}
+\label{tab:cross_generator_p2}
+\begin{tabular}{llcccc}
+\toprule
+Subconjunto OOD & Modelo & AUC-ROC $\uparrow$ & Bal. Acc. $\uparrow$ & F1-Score $\uparrow$ & EER $\downarrow$ \\
+\midrule
+CelebA vs. Pix2Pix (cGAN) & M1: RGB-Only & 0.3849 & 0.4603 & 0.3030 & 0.6270 \\
+ & M2: SRM-Only (30 HPF) & \textbf{0.8056} & \textbf{0.6865} & \textbf{0.5714} & \textbf{0.3452} \\
+ & M3: FFT-Only (2D+1D) & 0.5298 & 0.5833 & 0.2857 & 0.4821 \\
+ & M4: Forensic Fusion & 0.7738 & 0.6528 & \textbf{0.5714} & 0.4008 \\
+\midrule
+CelebA vs. DDIM (Difusión) & M1: RGB-Only & 0.3762 & 0.4101 & \textbf{0.2651} & 0.6100 \\
+ & M2: SRM-Only (30 HPF) & \textbf{0.7016} & 0.4965 & 0.1176 & \textbf{0.3721} \\
+ & M3: FFT-Only (2D+1D) & 0.4574 & \textbf{0.5161} & 0.0625 & 0.5501 \\
+ & M4: Forensic Fusion & 0.5662 & 0.3992 & 0.0833 & 0.4579 \\
+\midrule
+Práctica 2 Global ($N{=}108$) & M1: RGB-Only & 0.3781 & 0.4214 & \textbf{0.3019} & 0.6098 \\
+ & M2: SRM-Only (30 HPF) & \textbf{0.7248} & \textbf{0.5393} & 0.2553 & \textbf{0.3661} \\
+ & M3: FFT-Only (2D+1D) & 0.4737 & 0.5312 & 0.1176 & 0.5429 \\
+ & M4: Forensic Fusion & 0.6129 & 0.4562 & 0.2600 & 0.3902 \\
+\bottomrule
+\end{tabular}
+\end{table}

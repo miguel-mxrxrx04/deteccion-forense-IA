@@ -1,128 +1,130 @@
-# Detección forense de imágenes generadas por IA
+# Detección Forense de Imágenes Generadas por IA
 
-Práctica final de **Métodos Generativos** 
+Proyecto Final de **Métodos Generativos** (ETSISI — Universidad Politécnica de Madrid)  
+**Tema de referencia (`enunciado.pdf`):** *Detección forense de uso de IA* — Corvi et al., ICASSP 2023 `[8]`.
 
-Tema: *Detección forense de uso de IA* (referencia: Corvi et al., ICASSP 2023).
+---
 
 ## ¿Qué hace este proyecto?
 
-Entrenamos desde cero un detector que recibe una imagen y estima la probabilidad de que haya sido **generada por un modelo generativo** (GAN o difusión) en lugar de ser una fotografía real.
+Entrenamos **100 % desde cero** (`seed=42`, sin *backbones* preentrenados) un detector forense multimodal que estima la probabilidad de que una imagen haya sido sintetizada por un modelo generativo (**GAN** o **Difusión**) frente a una fotografía real, armonizando todo el pipeline a **parches nativos 1:1 de $64\times 64$ píxeles sin interpolación** para evaluar sin sesgos de remuestreo tanto el benchmark **GenImage (Stable Diffusion v1.4)** como nuestros propios generadores entrenados desde cero en la **Práctica 2** (cGAN SPADE-Pix2Pix y Difusión DDIM *v-prediction* sobre CelebAMask-HQ).
 
-El estudio se plantea en torno a tres preguntas:
+El estudio responde experimentalmente a tres preguntas científicas:
 
-1. **¿Qué información es más útil para detectar imágenes generadas?** Comparamos tres fuentes de información (la imagen RGB, su residuo de ruido y su espectro de frecuencias) y una fusión de las tres.
-2. **¿Es robusto el detector?** Lo evaluamos con imágenes degradadas con compresión JPEG, reescalado y desenfoque.
-3. **¿Generaliza a generadores que no ha visto?** Lo evaluamos con imágenes generadas por **nuestros propios modelos de la Práctica 2** (una cGAN Pix2Pix y un modelo de difusión DDIM).
+1. **¿Qué dominio físico aporta mayor evidencia forense?** Comparamos mediante un estudio de ablación controlado píxeles espaciales (`rgb_only`), residuos de ruido paso alto con 30 filtros SRM (`srm_only`), análisis frecuencial 2D + perfil azimutal 1D (`fft_only`) y nuestra fusión adaptativa por compuertas (`forensic_fusion`).
+2. **¿Cómo responde cada rama ante degradaciones post-procesado?** Evaluamos compresión **JPEG ($Q=90, 75, 50$)**, **reescalado ($0,5\times \to 1,0\times$)** y desenfoque gaussiano, analizando cómo las compuertas de atención reequilibran dinámicamente las ramas cuando desaparecen las altas frecuencias.
+3. **¿Generaliza *zero-shot* a generadores y dominios semánticos no vistos?** Evaluamos sin reentrenar sobre nuestras propias imágenes $64\times 64$ de la Práctica 2 (`real_celeba` vs. `fake_pix2pix` y `real_celeba` vs. `fake_diffusion`).
 
-## Idea principal
+---
 
-Cada familia de modelos generativos deja huellas propias en la imagen:
+## Arquitectura Multimodal y Estudio de Ablación
 
-- **GANs (y decodificadores de VAE):** las capas de *upsampling* producen patrones periódicos (*checkerboard artifacts*) que aparecen como picos en el espectro de Fourier.
-- **Modelos de difusión:** el proceso de eliminación de ruido tiende a suavizar las altas frecuencias, por lo que el espectro de la imagen generada se aleja del de una fotografía real en la banda alta.
+| ID | Modelo (`configs/config.yaml`) | Parámetros | Entrada ($64\times 64$ nativo) | Qué captura |
+| :--- | :--- | ---: | :--- | :--- |
+| **M1** | `rgb_only` | 2,97 M | Parche RGB (*stem* `stride=1` + SE-ResNet) | Textura y color espacial sin submuestreo temprano |
+| **M2** | `srm_only` | 2,98 M | **30 filtros paso alto SRM $5\times 5$** + TLU + SE-ResNet | Micro-residuos de ruido (PRNU vs. generador) anulando contenido semántico |
+| **M3** | `fft_only` | 1,53 M | **FFT 2D (`fftshift`)** + CoordConv + **Perfil Azimutal 1D** ($R=32$) | Picos periódicos de *upsampling* y caída radial de potencia $1/f^\alpha$ |
+| **M4** | `forensic_fusion` | 7,88 M | **RGB + 30-SRM + FFT (2D+1D)** con `GatedAttentionFusion` | Fusión adaptativa por imagen con pesos interpretables $[g_{\text{RGB}}, g_{\text{SRM}}, g_{\text{FFT}}]$ |
 
-Para capturar estas huellas, el detector combina tres ramas:
+---
 
-| Rama | Entrada | Qué capta |
-| :--- | :--- | :--- |
-| **RGB** | Imagen original | Información espacial general |
-| **SRM** | 30 filtros paso alto fijos (*Spatial Rich Models*) | Residuo de ruido, sin el contenido semántico de la imagen |
-| **FFT** | Espectro de magnitud 2D y perfil radial 1D | Patrones periódicos y caída de energía por frecuencia |
+## Datos y Armonización a Escala Nativa ($64\times 64$)
 
-Las tres ramas se combinan con una **fusión por compuertas de atención**: para cada imagen, la red asigna un peso a cada rama (los tres pesos suman 1). Esto permite ver en qué rama confía más el modelo en cada situación.
+### 1. Conjunto Principal: GenImage — Stable Diffusion v1.4 (`data/genimage_sd14_stratified/`)
+- **Origen:** [`nebula/GenImage-arrow`](https://huggingface.co/datasets/nebula/GenImage-arrow) (`sd14`, Zhu et al., NeurIPS 2023), descargado en `streaming=True` y deduplicado globalmente por hash MD5:
+  - **Train:** `8.000` imágenes (`4.000 real` / `4.000 ai`) $\to$ `RandomCrop(64, 64)` nativo 1:1 + aumentos JPEG ($Q\in[50,95]$) y desenfoque.
+  - **Validation:** `1.500` imágenes (`750 real` / `750 ai`) $\to$ `CenterCrop(64, 64)` nativo 1:1.
+  - **Test In-Domain:** `1.500` imágenes (`750 real` / `750 ai`) $\to$ `CenterCrop(64, 64)` nativo 1:1 y evaluación multi-parche de **4 cuadrantes** ($4\times 64\times 64$ sin interpolación).
 
-## Estudio de ablación
+### 2. Conjunto *Cross-Generator* Propio: Práctica 2 (`data/cross_generator_p2/`)
+Extraído a resolución nativa **$64\times 64$** mediante muestreo exacto de centros de celda (`extract_practica2.py --native-64`, sin filtrado paso bajo de interpolación) a partir de las salidas finales de los cuadernos en `practica2_ref/`:
+- `real_celeba/`: **28** rostros reales de CelebAMask-HQ ($64\times 64$).
+- `fake_pix2pix/`: **18** rostros generados por nuestra **cGAN SPADE-Pix2Pix** ($64\times 64$).
+- `fake_diffusion/`: **62** rostros generados por nuestra **Difusión DDIM *v-prediction* (50 pasos)** ($64\times 64$).
 
-| ID | Nombre en el código | Entrada |
-| :--- | :--- | :--- |
-| M1 | `rgb_only` | Solo RGB |
-| M2 | `srm_only` | Solo residuos SRM |
-| M3 | `fft_only` | Solo espectro FFT |
-| M4 | `forensic_fusion` | RGB + SRM + FFT (modelo propuesto) |
+---
 
-Todos los modelos se entrenan **desde cero**, sin redes preentrenadas, con `seed=42`.
+## Resumen de Resultados Experimentales (`outputs/resultados_consolidados.json`)
 
-## Datos
+### 1. Ablación *In-Domain* (Test GenImage SD v1.4, $64\times 64$ nativo, $N=1\,500$)
 
-### Conjunto principal: GenImage (subconjunto SD v1.4)
+| Modelo | AUC-ROC (1-Parche) $\uparrow$ | Bal. Acc. $\uparrow$ | F1-Score $\uparrow$ | EER $\downarrow$ | AUC-ROC (4-Quad) $\uparrow$ | EER (4-Quad) $\downarrow$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **M1: `rgb_only`** | 0,9603 | 0,8900 | 0,8893 | 0,1107 | 0,9772 | 0,0700 |
+| **M2: `srm_only` (30 HPF)** | 0,9977 | **0,9880** | **0,9880** | 0,0100 | 0,9983 | 0,0053 |
+| **M3: `fft_only` (2D+1D)** | 0,9867 | 0,9433 | 0,9430 | 0,0547 | 0,9988 | 0,0153 |
+| **M4: `forensic_fusion`** | **0,9997** | 0,9833 | 0,9836 | **0,0087** | **0,9997** | **0,0040** |
 
-- Origen: benchmark **GenImage** (Zhu et al., NeurIPS 2023), descargado desde la copia pública en Hugging Face [`nebula/GenImage-arrow`](https://huggingface.co/datasets/nebula/GenImage-arrow), configuración `sd14`. Licencia CC BY-NC-SA 4.0.
-- **Imágenes reales:** fotografías de ImageNet.
-- **Imágenes generadas:** creadas por los autores de GenImage con **Stable Diffusion v1.4** a partir de las clases de ImageNet. Nosotros no ejecutamos Stable Diffusion: usamos las imágenes ya publicadas en el benchmark.
-- Subconjunto balanceado y sin duplicados (MD5):
+> En test limpio, `forensic_fusion` asigna espontáneamente **`g_SRM = 0,48`, `g_FFT = 0,44` y `g_RGB = 0,08`** (92,3 % del peso en las ramas forenses físicas).
 
-| Partición | Reales | IA | Total |
-| :--- | ---: | ---: | ---: |
-| Train | 4.000 | 4.000 | 8.000 |
-| Validation | 750 | 750 | 1.500 |
-| Test | 750 | 750 | 1.500 |
+### 2. Robustez ante Post-Procesado (AUC-ROC $\uparrow$) y Adaptación de Compuertas
 
-Los datos no se incluyen en el repositorio; se descargan con `src/data/download.py`.
+| Modelo | Limpio | JPEG $Q=90$ | JPEG $Q=75$ | JPEG $Q=50$ | Reescalado $0,5\times$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **M1: `rgb_only`** | 0,9603 | 0,9415 | **0,9255** | **0,9117** | **0,7981** |
+| **M2: `srm_only`** | 0,9977 | 0,9493 | 0,9081 | 0,8512 | 0,6091 |
+| **M3: `fft_only`** | 0,9867 | 0,8634 | 0,8190 | 0,7706 | 0,5385 |
+| **M4: `forensic_fusion`** | **0,9997** | **0,9529** | 0,9227 | 0,8885 | 0,7745 |
 
-### Conjunto de generalización: Práctica 2 (`data/cross_generator_p2/`)
+> Cuando JPEG $Q=50$ o el reescalado $0,5\times$ destruyen las altas frecuencias, `forensic_fusion` reajusta dinámicamente `g_RGB` de **`0,08` $\to$ `0,54–0,57`**, evitando el colapso de las ramas puramente frecuenciales/residuales.
 
-| Carpeta | Etiqueta | Imágenes | Origen |
-| :--- | :---: | ---: | :--- |
-| `real_celeba/` | 0 (real) | 28 | Rostros reales de CelebAMask-HQ |
-| `fake_pix2pix/` | 1 (IA) | 18 | cGAN Pix2Pix de la Práctica 2 |
-| `fake_diffusion/` | 1 (IA) | 62 | Modelo de difusión DDIM de la Práctica 2 |
+### 3. Generalización *Zero-Shot Cross-Generator* sobre Práctica 2 ($64\times 64$ nativo)
 
-Estas imágenes se extraen con `src/data/extract_practica2.py` a partir de las figuras guardadas en los cuadernos de `practica2_ref/`.
+| Subconjunto OOD | `M1: rgb_only` AUC | `M2: srm_only` AUC | `M3: fft_only` AUC | `M4: forensic_fusion` AUC |
+| :--- | :---: | :---: | :---: | :---: |
+| **`real_celeba` vs. `fake_pix2pix` (cGAN)** | 0,3849 | **0,8056** | 0,5298 | 0,7738 |
+| **`real_celeba` vs. `fake_diffusion` (DDIM)** | 0,3762 | **0,7016** | 0,4574 | 0,5662 |
+| **Práctica 2 Global ($N=108$)** | 0,3781 | **0,7248** | 0,4737 | 0,6129 |
 
-> **Limitación:** las imágenes se recortan de figuras de Matplotlib, no son la salida directa de los modelos. Los modelos generan imágenes de 64×64, los recortes miden 149×149 y el detector los reescala después a 256×256. Estos reescalados pueden alterar las huellas de alta frecuencia. Además, el conjunto es pequeño (108 imágenes), por lo que los resultados sobre él deben interpretarse con cautela.
+---
 
-## Estructura del repositorio
+## Reproducción Completa (Paso a Paso)
 
+```bash
+# 1. Crear y activar el entorno Conda
+conda create -n forense-ia python=3.11 -y
+conda activate forense-ia
+pip install -r requirements.txt
+
+# 2. Descargar dataset principal estratificado GenImage (SD v1.4) en streaming y extraer Práctica 2 (64x64 nativo)
+python -m src.data.download --config configs/config.yaml
+python -m src.data.extract_practica2 --native-64
+
+# 3. Entrenar desde cero los 4 modelos del estudio de ablación (seed=42, AMP, parches nativos 64x64)
+python -m src.train --config configs/config.yaml --architecture rgb_only --exp-name rgb_only --num-workers 2
+python -m src.train --config configs/config.yaml --architecture srm_only --exp-name srm_only --num-workers 2
+python -m src.train --config configs/config.yaml --architecture fft_only --exp-name fft_only --num-workers 2
+python -m src.train --config configs/config.yaml --architecture forensic_fusion --exp-name forensic_fusion --num-workers 2
+
+# 4. Ejecutar batería consolidada de evaluación y generar tablas booktabs para Overleaf
+python -m src.evaluate --consolidate --num-workers 2
+
+# 5. Generar figuras científicas a 300 DPI en outputs/figuras_paper/
+python -m src.explainability --checkpoint outputs/forensic_fusion/best_model.pt --num-workers 2
 ```
-deteccion-forense-IA/
-├── configs/
-│   └── config.yaml              # Hiperparámetros de datos, modelo, entrenamiento y evaluación
-├── data/
-│   └── cross_generator_p2/      # Imágenes de la Práctica 2 (evaluación de generalización)
-├── practica2_ref/               # Cuadernos y póster de la Práctica 2
-├── src/
-│   ├── data/
-│   │   ├── download.py          # Descarga del subconjunto de GenImage
-│   │   ├── extract_practica2.py # Extracción de imágenes de los cuadernos de la Práctica 2
-│   │   ├── dataset.py           # Dataset y aumentos de datos (JPEG, desenfoque, recorte)
-│   │   └── forensics.py         # Espectro FFT y perfil radial
-│   ├── models/
-│   │   ├── forensic_layers.py   # Filtros SRM, bloques SE-ResNet, rama FFT, fusión
-│   │   └── architectures.py     # Modelos M1–M4 y función de pérdida
-│   ├── train.py                 # Entrenamiento
-│   ├── evaluate.py              # Evaluación (test, robustez, Práctica 2)
-│   ├── explainability.py        # Espectros medios, filtros SRM, Grad-CAM
-│   ├── metrics.py               # AUC-ROC, Balanced Accuracy, F1, EER
-│   └── utils.py
-├── outputs/                     # Resultados de cada experimento
-├── EXPLICACION_TECNICA.md       # Documentación técnica detallada
-├── kaggle/                      # Notebooks para ejecutar el proyecto en Kaggle
-│   ├── 01_prueba_corta.ipynb
-│   ├── 02_crear_dataset.ipynb
-│   └── 03_entrenar.ipynb
-└── requirements.txt
-```
 
-## Resultados
+---
 
-Cada experimento guarda en `outputs/<exp-name>/`:
+## Artefactos Listos para el Informe en $\text{\LaTeX}$ (Overleaf)
 
-- `best_model.pt`: pesos del mejor modelo (no se sube al repositorio).
-- `training_curves.png`: pérdida y métricas por época.
-- `evaluation/metrics_summary.csv`: AUC-ROC, Balanced Accuracy, F1 y EER en cada condición (test limpio, JPEG, reescalado, desenfoque y Práctica 2).
-- `evaluation/roc_curves.png` y matrices de confusión.
-- `evaluation/results_table.tex`: tabla para el informe en LaTeX.
-- `explainability/`: espectros medios, filtros SRM y mapas Grad-CAM.
+- **Tablas LaTeX (`booktabs`):** `outputs/tabla_latex_resultados.tex`
+- **Métricas consolidadas:** `outputs/resultados_consolidados.json`
+- **Figuras científicas a 300 DPI (`outputs/figuras_paper/`):**
+  - `fig1_espectro_fft2d_promedio.png` — Espectros FFT 2D medios y diferencia espectral (GenImage SD v1.4 + Práctica 2).
+  - `fig2_caida_radial_azimutal_1d.png` — Caída radial azimutal 1D y huella diferencial $\Delta S(r)$ (Real vs. SD v1.4 vs. DDIM vs. Pix2Pix).
+  - `fig3_mapas_residuos_srm.png` y `fig3b_atlas_30_filtros_srm.png` — Mapas visuales de residuos paso alto SRM y banco de 30 filtros $5\times 5$.
+  - `fig4_gradcam_espacial_espectral_aciertos_fallos.png` — Mapas Grad-CAM espaciales y espectrales sobre aciertos (`TN`, `TP`) y fallos (`FP`, `FN`).
+  - `fig5_comparativa_ablacion_robustez.png` y `fig6_adaptacion_compuertas_gates.png` — Curvas comparativas de ablación, robustez JPEG/reescalado y adaptación dinámica de compuertas.
+- **Documentación matemática y guía del paper:** `EXPLICACION_TECNICA.md`
 
-**Estado actual:** solo se ha ejecutado una prueba de funcionamiento (`outputs/smoke_test_fusion/`, 1 época con pocas imágenes). Sus métricas no son representativas. Los resultados de M1–M4 están pendientes del entrenamiento completo.
+---
 
-## Referencias principales
+## Referencias Principales
 
-- R. Corvi et al. *On the detection of synthetic images generated by diffusion models.* ICASSP 2023.
-- M. Zhu et al. *GenImage: A million-scale benchmark for detecting AI-generated image.* NeurIPS 2023.
-- S.-Y. Wang et al. *CNN-generated images are surprisingly easy to spot... for now.* CVPR 2020.
-- R. Durall et al. *Watch your up-convolution: CNN based generative deep neural networks are failing to reproduce spectral distributions.* CVPR 2020.
-- J. Fridrich and J. Kodovský. *Rich models for steganalysis of digital images.* IEEE TIFS, 2012.
-- J. Hu et al. *Squeeze-and-excitation networks.* CVPR 2018.
-
-<!-- Completar con los nombres del grupo -->
+- R. Corvi et al., *"On the detection of synthetic images generated by diffusion models,"* IEEE ICASSP 2023.
+- J. Fridrich & J. Kodovský, *"Rich models for steganalysis of digital images,"* IEEE TIFS 2012.
+- R. Durall et al., *"Watch your up-convolution: CNN based generative deep neural networks are failing to reproduce spectral distributions,"* CVPR 2020.
+- S.-Y. Wang et al., *"CNN-generated images are surprisingly easy to spot... for now,"* CVPR 2020.
+- D. Gragnaniello et al., *"Are GAN generated images easy to detect? A critical analysis of the state-of-the-art,"* ICME 2021.
+- M. Zhu et al., *"GenImage: A million-scale benchmark for detecting AI-generated image,"* NeurIPS 2023.
+- J. Hu et al., *"Squeeze-and-excitation networks,"* CVPR 2018.

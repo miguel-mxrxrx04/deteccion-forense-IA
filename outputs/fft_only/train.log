@@ -1,0 +1,54 @@
+2026-12-07 17:54:23 | INFO | Experiment: fft_only | Arch: fft_only (from scratch, seed=42) | Device: cuda | AMP: True
+2026-12-07 17:54:23 | INFO | Dataset sizes -> train: 8000 {'real': 4000, 'ai': 4000} | val: 1500 {'real': 750, 'ai': 750} | test: 1500 {'real': 750, 'ai': 750}
+2026-12-07 17:54:24 | INFO | Model parameters -> total: 1,531,169 | trainable: 1,531,169 | frozen (30-SRM bank): 0
+2026-12-07 17:54:57 | INFO | Epoch 01/30 (33.7s) | Train Loss=0.6738 AUC=0.6133 | Val Loss=0.5880 AUC=0.8250 BalAcc=0.7220 EER=0.2553
+2026-12-07 17:54:57 | INFO |   -> Saved best checkpoint (auc=0.8250) to outputs/fft_only/best_model.pt
+2026-12-07 17:55:31 | INFO | Epoch 02/30 (33.5s) | Train Loss=0.6180 AUC=0.7290 | Val Loss=0.5828 AUC=0.8722 BalAcc=0.6700 EER=0.2027
+2026-12-07 17:55:31 | INFO |   -> Saved best checkpoint (auc=0.8722) to outputs/fft_only/best_model.pt
+2026-12-07 17:56:04 | INFO | Epoch 03/30 (33.4s) | Train Loss=0.5953 AUC=0.7578 | Val Loss=0.4691 AUC=0.8891 BalAcc=0.8167 EER=0.1827
+2026-12-07 17:56:04 | INFO |   -> Saved best checkpoint (auc=0.8891) to outputs/fft_only/best_model.pt
+2026-12-07 17:56:38 | INFO | Epoch 04/30 (33.4s) | Train Loss=0.5706 AUC=0.7864 | Val Loss=0.4798 AUC=0.8965 BalAcc=0.8180 EER=0.1787
+2026-12-07 17:56:38 | INFO |   -> Saved best checkpoint (auc=0.8965) to outputs/fft_only/best_model.pt
+2026-12-07 17:57:11 | INFO | Epoch 05/30 (33.7s) | Train Loss=0.5440 AUC=0.8133 | Val Loss=0.4873 AUC=0.9135 BalAcc=0.7787 EER=0.1607
+2026-12-07 17:57:11 | INFO |   -> Saved best checkpoint (auc=0.9135) to outputs/fft_only/best_model.pt
+2026-12-07 17:57:45 | INFO | Epoch 06/30 (33.6s) | Train Loss=0.5299 AUC=0.8278 | Val Loss=0.4017 AUC=0.9367 BalAcc=0.8413 EER=0.1347
+2026-12-07 17:57:45 | INFO |   -> Saved best checkpoint (auc=0.9367) to outputs/fft_only/best_model.pt
+2026-12-07 17:58:18 | INFO | Epoch 07/30 (33.6s) | Train Loss=0.5049 AUC=0.8482 | Val Loss=0.3778 AUC=0.9378 BalAcc=0.8593 EER=0.1360
+2026-12-07 17:58:18 | INFO |   -> Saved best checkpoint (auc=0.9378) to outputs/fft_only/best_model.pt
+2026-12-07 17:58:52 | INFO | Epoch 08/30 (33.7s) | Train Loss=0.4788 AUC=0.8677 | Val Loss=0.3332 AUC=0.9599 BalAcc=0.8893 EER=0.1087
+2026-12-07 17:58:52 | INFO |   -> Saved best checkpoint (auc=0.9599) to outputs/fft_only/best_model.pt
+2026-12-07 17:59:26 | INFO | Epoch 09/30 (33.6s) | Train Loss=0.4781 AUC=0.8681 | Val Loss=0.3337 AUC=0.9549 BalAcc=0.8753 EER=0.1233
+2026-12-07 17:59:59 | INFO | Epoch 10/30 (33.5s) | Train Loss=0.4762 AUC=0.8676 | Val Loss=0.3341 AUC=0.9704 BalAcc=0.8833 EER=0.0973
+2026-12-07 17:59:59 | INFO |   -> Saved best checkpoint (auc=0.9704) to outputs/fft_only/best_model.pt
+2026-12-07 18:00:33 | INFO | Epoch 11/30 (33.5s) | Train Loss=0.4588 AUC=0.8805 | Val Loss=0.2923 AUC=0.9716 BalAcc=0.9080 EER=0.0940
+2026-12-07 18:00:33 | INFO |   -> Saved best checkpoint (auc=0.9716) to outputs/fft_only/best_model.pt
+2026-12-07 18:01:06 | INFO | Epoch 12/30 (33.6s) | Train Loss=0.4501 AUC=0.8868 | Val Loss=0.2888 AUC=0.9744 BalAcc=0.9087 EER=0.0853
+2026-12-07 18:01:06 | INFO |   -> Saved best checkpoint (auc=0.9744) to outputs/fft_only/best_model.pt
+2026-12-07 18:01:40 | INFO | Epoch 13/30 (33.9s) | Train Loss=0.4395 AUC=0.8931 | Val Loss=0.2959 AUC=0.9717 BalAcc=0.9107 EER=0.0907
+2026-12-07 18:02:14 | INFO | Epoch 14/30 (33.6s) | Train Loss=0.4380 AUC=0.8936 | Val Loss=0.2811 AUC=0.9750 BalAcc=0.9067 EER=0.0867
+2026-12-07 18:02:14 | INFO |   -> Saved best checkpoint (auc=0.9750) to outputs/fft_only/best_model.pt
+2026-12-07 18:02:48 | INFO | Epoch 15/30 (33.9s) | Train Loss=0.4359 AUC=0.8948 | Val Loss=0.2761 AUC=0.9823 BalAcc=0.9100 EER=0.0673
+2026-12-07 18:02:48 | INFO |   -> Saved best checkpoint (auc=0.9823) to outputs/fft_only/best_model.pt
+2026-12-07 18:03:21 | INFO | Epoch 16/30 (33.6s) | Train Loss=0.4327 AUC=0.8976 | Val Loss=0.2733 AUC=0.9819 BalAcc=0.9140 EER=0.0680
+2026-12-07 18:03:55 | INFO | Epoch 17/30 (34.0s) | Train Loss=0.4176 AUC=0.9079 | Val Loss=0.2768 AUC=0.9791 BalAcc=0.9173 EER=0.0840
+2026-12-07 18:04:29 | INFO | Epoch 18/30 (33.8s) | Train Loss=0.4173 AUC=0.9066 | Val Loss=0.2452 AUC=0.9843 BalAcc=0.9360 EER=0.0653
+2026-12-07 18:04:29 | INFO |   -> Saved best checkpoint (auc=0.9843) to outputs/fft_only/best_model.pt
+2026-12-07 18:05:03 | INFO | Epoch 19/30 (33.5s) | Train Loss=0.4137 AUC=0.9098 | Val Loss=0.2483 AUC=0.9854 BalAcc=0.9320 EER=0.0653
+2026-12-07 18:05:03 | INFO |   -> Saved best checkpoint (auc=0.9854) to outputs/fft_only/best_model.pt
+2026-12-07 18:05:37 | INFO | Epoch 20/30 (33.7s) | Train Loss=0.4210 AUC=0.9050 | Val Loss=0.2345 AUC=0.9880 BalAcc=0.9427 EER=0.0580
+2026-12-07 18:05:37 | INFO |   -> Saved best checkpoint (auc=0.9880) to outputs/fft_only/best_model.pt
+2026-12-07 18:06:10 | INFO | Epoch 21/30 (33.4s) | Train Loss=0.4206 AUC=0.9047 | Val Loss=0.2345 AUC=0.9874 BalAcc=0.9387 EER=0.0647
+2026-12-07 18:06:44 | INFO | Epoch 22/30 (33.8s) | Train Loss=0.4162 AUC=0.9077 | Val Loss=0.2333 AUC=0.9890 BalAcc=0.9447 EER=0.0493
+2026-12-07 18:06:44 | INFO |   -> Saved best checkpoint (auc=0.9890) to outputs/fft_only/best_model.pt
+2026-12-07 18:07:17 | INFO | Epoch 23/30 (33.5s) | Train Loss=0.4168 AUC=0.9072 | Val Loss=0.2412 AUC=0.9856 BalAcc=0.9373 EER=0.0633
+2026-12-07 18:07:51 | INFO | Epoch 24/30 (33.7s) | Train Loss=0.4061 AUC=0.9138 | Val Loss=0.2423 AUC=0.9850 BalAcc=0.9360 EER=0.0660
+2026-12-07 18:08:25 | INFO | Epoch 25/30 (34.0s) | Train Loss=0.4013 AUC=0.9171 | Val Loss=0.2194 AUC=0.9901 BalAcc=0.9507 EER=0.0473
+2026-12-07 18:08:25 | INFO |   -> Saved best checkpoint (auc=0.9901) to outputs/fft_only/best_model.pt
+2026-12-07 18:08:59 | INFO | Epoch 26/30 (34.3s) | Train Loss=0.4010 AUC=0.9169 | Val Loss=0.2231 AUC=0.9903 BalAcc=0.9487 EER=0.0507
+2026-12-07 18:08:59 | INFO |   -> Saved best checkpoint (auc=0.9903) to outputs/fft_only/best_model.pt
+2026-12-07 18:09:33 | INFO | Epoch 27/30 (33.4s) | Train Loss=0.4062 AUC=0.9132 | Val Loss=0.2193 AUC=0.9898 BalAcc=0.9533 EER=0.0467
+2026-12-07 18:10:06 | INFO | Epoch 28/30 (33.4s) | Train Loss=0.3945 AUC=0.9203 | Val Loss=0.2174 AUC=0.9901 BalAcc=0.9527 EER=0.0493
+2026-12-07 18:10:40 | INFO | Epoch 29/30 (33.8s) | Train Loss=0.3996 AUC=0.9182 | Val Loss=0.2186 AUC=0.9899 BalAcc=0.9493 EER=0.0493
+2026-12-07 18:11:14 | INFO | Epoch 30/30 (33.8s) | Train Loss=0.3951 AUC=0.9200 | Val Loss=0.2171 AUC=0.9905 BalAcc=0.9540 EER=0.0467
+2026-12-07 18:11:14 | INFO |   -> Saved best checkpoint (auc=0.9905) to outputs/fft_only/best_model.pt
+2026-12-07 18:11:14 | INFO | Training completed in 16.84 min. Best model: outputs/fft_only/best_model.pt

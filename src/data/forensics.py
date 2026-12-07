@@ -1,8 +1,10 @@
 """
-Forensic signal processing transforms:
-1. 2D Fast Fourier Transform (FFT) log-magnitude spectrum extraction.
-2. Azimuthal (radial) 1D frequency profile for forensic spectral analysis (Corvi et al., ICASSP 2023).
-3. Realistic post-processing degradations (JPEG compression, resizing, Gaussian blur)
+Forensic signal processing transforms (Harmonized 1:1 Native 64x64 Patch Scale):
+1. Strict 1:1 Native Patch Extraction (`RandomCrop(64, 64)` / `CenterCrop(64, 64)` + 4-quadrant
+   multi-patch extraction) with ZERO bilinear/bicubic resizing (reflect-padding only if < 64px).
+2. 2D Fast Fourier Transform (FFT) centered (`fftshift`) log-magnitude spectrum extraction.
+3. Azimuthal (radial) 1D power/log-magnitude roll-off profile (Corvi et al., ICASSP 2023 [8]).
+4. Post-processing degradations (JPEG Q=90/75/50, 0.5x -> 1.0x rescaling, Gaussian blur)
    for forensic data augmentation and robustness stress-testing.
 """
 
@@ -10,7 +12,7 @@ from __future__ import annotations
 
 import io
 import random
-from typing import Tuple
+from typing import List, Tuple
 
 import numpy as np
 import torch
@@ -30,7 +32,7 @@ def apply_jpeg_compression(img: Image.Image, quality: int) -> Image.Image:
 class RandomJPEGCompression:
     """Forensic augmentation: randomly recompress PIL image with JPEG Q ~ U(q_min, q_max)."""
 
-    def __init__(self, quality_range: Tuple[int, int] = (50, 95), p: float = 0.5) -> None:
+    def __init__(self, quality_range: Tuple[int, int] = (50, 95), p: float = 0.4) -> None:
         self.q_min, self.q_max = quality_range
         self.p = p
 
@@ -54,7 +56,7 @@ class FixedJPEGCompression:
 class RandomGaussianBlur:
     """Apply isotropic Gaussian blur with sigma sampled uniformly in [sigma_min, sigma_max]."""
 
-    def __init__(self, sigma_range: Tuple[float, float] = (0.1, 1.5), p: float = 0.2) -> None:
+    def __init__(self, sigma_range: Tuple[float, float] = (0.1, 1.2), p: float = 0.15) -> None:
         self.s_min, self.s_max = sigma_range
         self.p = p
 
@@ -77,9 +79,9 @@ class FixedGaussianBlur:
 
 class ResizeDegradation:
     """
-    Simulate social media / platform downscaling followed by restoration to target size.
-    Downscaling attenuates high-frequency forensic traces; testing under this degradation
-    evaluates whether the detector relies on fragile pixel-level noise or structural traces.
+    Simulate post-processing rescaling degradation (e.g. 0.5x -> 1.0x):
+    downscales the native patch by `scale` and restores it back to `(w, h)`,
+    acting as a spatial low-pass filter that destroys Nyquist-band forensic cues.
     """
 
     def __init__(self, scale: float, interpolation: int = Image.Resampling.BILINEAR) -> None:
@@ -90,38 +92,89 @@ class ResizeDegradation:
 
     def __call__(self, img: Image.Image) -> Image.Image:
         w, h = img.size
-        new_w = max(16, int(round(w * self.scale)))
-        new_h = max(16, int(round(h * self.scale)))
+        new_w = max(8, int(round(w * self.scale)))
+        new_h = max(8, int(round(h * self.scale)))
         down = img.resize((new_w, new_h), resample=self.interpolation)
         return down.resize((w, h), resample=self.interpolation)
 
 
+def reflect_pad_if_needed(img: Image.Image, min_size: int) -> Image.Image:
+    """
+    Ensure image has width >= min_size and height >= min_size WITHOUT any interpolation.
+    Uses symmetric reflection padding (exact 1:1 pixel reflection) only in the rare case
+    an input image is smaller than `min_size` (8 thumbnails out of 11,000 in ImageNet).
+    """
+    w, h = img.size
+    if w >= min_size and h >= min_size:
+        return img
+
+    arr = np.asarray(img.convert("RGB"))
+    pad_h = max(0, min_size - h)
+    pad_w = max(0, min_size - w)
+    top = pad_h // 2
+    bottom = pad_h - top
+    left = pad_w // 2
+    right = pad_w - left
+    padded = np.pad(arr, ((top, bottom), (left, right), (0, 0)), mode="reflect")
+    return Image.fromarray(padded, mode="RGB")
+
+
 class ForensicCropOrResize:
     """
-    Forensic-aware spatial preparation:
-    - If image >= target size: random crop (train) or center crop (eval) at native resolution
-      so interpolation does NOT alter high-frequency spectral artifacts.
-    - If image < target size: bicubic resize to target size.
+    Strict 1:1 Native Patch Extractor (NO Resize / NO Interpolation):
+      - Train (`train=True`): `RandomCrop(size, size)` at native 1:1 pixel resolution.
+      - Eval (`train=False`): `CenterCrop(size, size)` at native 1:1 pixel resolution.
+      - Never applies bilinear/bicubic resizing; if an image is smaller than `size`,
+        applies symmetric reflection padding (`reflect_pad_if_needed`) preserving native lattice.
     """
 
-    def __init__(self, size: int = 256, train: bool = True, allow_random_crop: bool = True) -> None:
-        self.size = size
+    def __init__(self, size: int = 64, train: bool = True, allow_random_crop: bool = True) -> None:
+        self.size = int(size)
         self.train = train
         self.allow_random_crop = allow_random_crop
 
     def __call__(self, img: Image.Image) -> Image.Image:
+        img = reflect_pad_if_needed(img, self.size)
         w, h = img.size
-        if w >= self.size and h >= self.size:
-            if self.train and self.allow_random_crop:
-                left = random.randint(0, w - self.size)
-                top = random.randint(0, h - self.size)
-            else:
-                left = (w - self.size) // 2
-                top = (h - self.size) // 2
-            return img.crop((left, top, left + self.size, top + self.size))
+        if w == self.size and h == self.size:
+            return img
 
-        # Small image (e.g., CIFAKE 32x32 or smaller aspect): resize cleanly
-        return img.resize((self.size, self.size), resample=Image.Resampling.BICUBIC)
+        if self.train and self.allow_random_crop:
+            left = random.randint(0, w - self.size)
+            top = random.randint(0, h - self.size)
+        else:
+            left = (w - self.size) // 2
+            top = (h - self.size) // 2
+        return img.crop((left, top, left + self.size, top + self.size))
+
+
+def extract_four_quadrant_patches(img: Image.Image, size: int = 64) -> List[Image.Image]:
+    """
+    Extract 4 native 1:1 `size x size` quadrant patches without any interpolation:
+      - If `w >= 2*size` and `h >= 2*size`: splits the centered `(2*size, 2*size)` region into
+        4 disjoint non-overlapping quadrants (TL, TR, BL, BR).
+      - Otherwise: reflects if `< size` and takes the 4 corner `(size, size)` native crops.
+    """
+    img = reflect_pad_if_needed(img, size)
+    w, h = img.size
+    two_s = 2 * size
+    if w >= two_s and h >= two_s:
+        cx0 = (w - two_s) // 2
+        cy0 = (h - two_s) // 2
+        coords = [
+            (cx0, cy0),
+            (cx0 + size, cy0),
+            (cx0, cy0 + size),
+            (cx0 + size, cy0 + size),
+        ]
+    else:
+        coords = [
+            (0, 0),
+            (w - size, 0),
+            (0, h - size),
+            (w - size, h - size),
+        ]
+    return [img.crop((x0, y0, x0 + size, y0 + size)) for (x0, y0) in coords]
 
 
 def compute_fft_log_spectrum(
@@ -130,29 +183,17 @@ def compute_fft_log_spectrum(
     normalize: bool = True,
 ) -> torch.Tensor:
     """
-    Compute the centered 2D FFT log-magnitude spectrum per channel.
+    Compute the centered 2D FFT log-magnitude spectrum (`fftshift`) per channel.
 
     Mathematical definition:
-        F(u, v) = sum_{x=0}^{H-1} sum_{y=0}^{W-1} I(x, y) * exp(-j 2*pi (ux/H + vy/W))
-        S(u, v) = log( |fftshift(F(u, v))| + eps )
-
-    Args:
-        image_tensor: Float tensor of shape (C, H, W) or (B, C, H, W) in [0, 1].
-        eps: Numerical stability constant inside log.
-        normalize: If True, apply per-sample, per-channel z-score standardization so
-            the network focuses on relative spectral energy distribution (high vs. low
-            frequencies and periodic peaks) rather than global DC brightness.
-
-    Returns:
-        Log-magnitude spectrum tensor with the same shape as image_tensor.
+        F(u, v) = fftshift( FFT2_ortho( (I(x, y) - mu_I) * W_Hann(x, y) ) )
+        S(u, v) = z_score( log( |F(u, v)| + eps ) )
     """
     single = image_tensor.ndim == 3
     x = image_tensor.unsqueeze(0) if single else image_tensor
 
-    # Remove per-channel spatial mean (DC suppression) before FFT to reduce spectral leakage
     x_centered = x - x.mean(dim=(-2, -1), keepdim=True)
 
-    # Apply 2D Hann window to suppress boundary discontinuity cross-artifacts in FFT
     h, w = x_centered.shape[-2], x_centered.shape[-1]
     win_h = torch.hann_window(h, device=x.device, dtype=x.dtype)
     win_w = torch.hann_window(w, device=x.device, dtype=x.dtype)
@@ -174,18 +215,8 @@ def compute_fft_log_spectrum(
 
 def compute_azimuthal_average(spectrum_2d: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Compute the 1D azimuthal (radial) average of a centered 2D magnitude/power spectrum.
-    Maps 2D frequency coordinates (u, v) into concentric radial frequency rings r = sqrt(u^2 + v^2).
-
-    Used to compare high-frequency roll-off between real photographs, GANs (periodic peaks),
-    and Diffusion Models (characteristic high-frequency attenuation).
-
-    Args:
-        spectrum_2d: 2D numpy array of shape (H, W) with DC at the center.
-
-    Returns:
-        radii_norm: Normalized spatial frequency in [0, 1] (Nyquist frequency = 1.0).
-        radial_profile: Mean spectral energy at each radial frequency bin.
+    Compute the 1D azimuthal (radial) average of a centered 2D log-magnitude/power spectrum.
+    Maps 2D frequency coordinates (u, v) into concentric radial rings r = sqrt((u-cx)^2 + (v-cy)^2).
     """
     h, w = spectrum_2d.shape
     cy, cx = h // 2, w // 2

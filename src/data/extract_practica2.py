@@ -1,18 +1,16 @@
 """
-Extract Real and Synthetic Cross-Generator Evaluation Samples from Practice 2 Notebooks.
+Extract Real and Synthetic Cross-Generator Evaluation Samples from Practice 2 Notebooks
+at Native 64x64 Generator Pixel Scale (`--native-64`).
 
 Parses the executed Jupyter notebooks in `practica2_ref/`:
-  - `modelo-difusion-completo_2.ipynb` (Conditional DDIM Diffusion, v-prediction, trained from scratch)
-  - `pix2pix_v4.ipynb` (SPADE-U-Net + Multiscale PatchGAN cGAN, trained from scratch)
+  - `modelo-difusion-completo_2.ipynb` (Conditional DDIM Diffusion, v-prediction, 64x64)
+  - `pix2pix_v4.ipynb` (SPADE-U-Net + Multiscale PatchGAN cGAN, 64x64)
 
-Uses rectilinear subplot projection profiling (exploiting aligned multi-column subplot grids and
-excluding text titles via horizontal occupancy filtering) to recover exact, border-free face tiles
-and deduplicates across cells using normalized L1 perceptual distance.
-
-Output structure (`data/cross_generator_p2/`):
-  - `real_celeba/`     (Label 0: Real CelebAMask-HQ test/train photographs)
-  - `fake_pix2pix/`    (Label 1: cGAN Pix2Pix synthetic faces)
-  - `fake_diffusion/`  (Label 1: Conditional DDIM v-prediction synthetic faces)
+Note on Practice 2 model weights:
+  The original Practice 2 training sessions ran on Kaggle (`/kaggle/working/...`), so no `.keras`
+  or `.h5` checkpoint files exist locally on disk. Instead, we recover every unique final-model
+  output tile embedded in the notebooks and sample exact cell centers `floor((i + 0.5) * H / 64)`
+  to reconstruct the native 64x64 pixel lattice without box-filter blurring (<0.4% palette error).
 """
 
 from __future__ import annotations
@@ -53,14 +51,9 @@ def extract_subplot_grid(
     expected_rows: int,
     expected_cols: int,
 ) -> List[List[np.ndarray]]:
-    """
-    Recover exact [row][col] image tiles from a Matplotlib RGB figure with `axis("off")`.
-    """
-    # Non-white foreground mask (background is pure white [255, 255, 255])
-    non_white = np.any(fig_rgb < 252, axis=-1)  # (H, W)
+    """Recover exact [row][col] image tiles from a Matplotlib RGB figure with `axis("off")`."""
+    non_white = np.any(fig_rgb < 252, axis=-1)
 
-    # Row occupancy fraction across width: image rows occupy >45% of figure width,
-    # whereas titles/suptitles occupy <20% of figure width.
     row_occ = non_white.mean(axis=1)
     y_runs = _find_1d_runs(row_occ > 0.35, min_len=60)
     if len(y_runs) != expected_rows:
@@ -68,7 +61,6 @@ def extract_subplot_grid(
             f"Expected {expected_rows} subplot rows, detected {len(y_runs)}: {y_runs}"
         )
 
-    # Restrict vertical mask to detected image rows ONLY (completely removes titles!)
     band_mask = np.zeros_like(non_white)
     for y0, y1 in y_runs:
         band_mask[y0:y1, :] = non_white[y0:y1, :]
@@ -84,10 +76,25 @@ def extract_subplot_grid(
     for y0, y1 in y_runs:
         row_tiles: List[np.ndarray] = []
         for x0, x1 in x_runs:
-            tile = fig_rgb[y0:y1, x0:x1].copy()
-            row_tiles.append(tile)
+            row_tiles.append(fig_rgb[y0:y1, x0:x1].copy())
         grid.append(row_tiles)
     return grid
+
+
+def recover_native_64_lattice(tile: np.ndarray, target_size: int = 64) -> np.ndarray:
+    """
+    Recover the original 64x64 pixel lattice from a Matplotlib subplot raster (e.g. 149x149)
+    by sampling exact interior cell centers `floor((i + 0.5) * H / 64)`.
+    Avoids boundary anti-aliasing blending and introduces zero box/bilinear low-pass filtering.
+    """
+    h, w = tile.shape[:2]
+    if h == target_size and w == target_size:
+        return tile.copy()
+    ys = np.floor((np.arange(target_size) + 0.5) * h / float(target_size)).astype(np.int64)
+    xs = np.floor((np.arange(target_size) + 0.5) * w / float(target_size)).astype(np.int64)
+    ys = np.clip(ys, 0, h - 1)
+    xs = np.clip(xs, 0, w - 1)
+    return tile[np.ix_(ys, xs)].copy()
 
 
 def _load_cell_png(nb: dict, cell_idx: int, png_idx: int = 0) -> np.ndarray:
@@ -109,7 +116,7 @@ def _load_cell_png(nb: dict, cell_idx: int, png_idx: int = 0) -> np.ndarray:
 class TileCollector:
     """Collects face tiles per class while rejecting exact or near-duplicate renders."""
 
-    def __init__(self, dedup_l1_threshold: float = 3.0) -> None:
+    def __init__(self, dedup_l1_threshold: float = 3.5) -> None:
         self.dedup_l1_threshold = dedup_l1_threshold
         self.buckets: Dict[str, List[Tuple[np.ndarray, np.ndarray, str]]] = {
             "real_celeba": [],
@@ -118,22 +125,19 @@ class TileCollector:
         }
 
     def add(self, cls_name: str, tile: np.ndarray, source_tag: str) -> bool:
-        # Downsample signature to 64x64 (native CelebAMask-HQ P2 resolution) for deduplication
-        sig = np.asarray(
-            Image.fromarray(tile).resize((64, 64), resample=Image.Resampling.BOX),
-            dtype=np.float32,
-        )
+        native_64 = recover_native_64_lattice(tile, target_size=64)
+        sig = native_64.astype(np.float32)
         for _, existing_sig, _ in self.buckets[cls_name]:
             if np.mean(np.abs(sig - existing_sig)) < self.dedup_l1_threshold:
                 return False
-        self.buckets[cls_name].append((tile, sig, source_tag))
+        self.buckets[cls_name].append((tile, native_64, source_tag))
         return True
 
 
 def extract_practice2_dataset(
     ref_dir: Path = Path("practica2_ref"),
     output_dir: Path = Path("data/cross_generator_p2"),
-    save_native_64: bool = False,
+    save_native_64: bool = True,
 ) -> Dict[str, int]:
     logger = setup_logger("extract_p2")
     diff_nb_path = ref_dir / "modelo-difusion-completo_2.ipynb"
@@ -153,6 +157,13 @@ def extract_practice2_dataset(
     for c in range(8):
         collector.add("fake_diffusion", g30[1][c], f"diff_cell30_col{c}")
         collector.add("real_celeba", g30[2][c], f"diff_cell30_real_col{c}")
+
+    # Cell 31: 2x7 reverse trajectory (seed=5) -> Row 0, Col 6 (step 49 = final clean DDIM face)
+    try:
+        g31 = extract_subplot_grid(_load_cell_png(diff_nb, 31), expected_rows=2, expected_cols=7)
+        collector.add("fake_diffusion", g31[0][6], "diff_cell31_traj_final")
+    except Exception:
+        pass
 
     # Cell 32: 1x7 diversity grid -> Cols 1..6: fake_diffusion (6 seeds)
     g32 = extract_subplot_grid(_load_cell_png(diff_nb, 32), expected_rows=1, expected_cols=7)
@@ -176,6 +187,13 @@ def extract_practice2_dataset(
     for c in range(6):
         collector.add("real_celeba", g11[1][c], f"diff_cell11_real_col{c}")
 
+    # Cell 13: 1x10 forward diffusion process -> Col 0 (t=0 clean real CelebA face)
+    try:
+        g13 = extract_subplot_grid(_load_cell_png(diff_nb, 13), expected_rows=1, expected_cols=10)
+        collector.add("real_celeba", g13[0][0], "diff_cell13_t0_real")
+    except Exception:
+        pass
+
     # 2. Pix2Pix cGAN Notebook (`pix2pix_v4.ipynb`)
     # Cell 26: 3x8 test grid -> Row 1: fake_pix2pix (8), Row 2: real_celeba (8)
     p26 = extract_subplot_grid(_load_cell_png(gan_nb, 26), expected_rows=3, expected_cols=8)
@@ -194,7 +212,7 @@ def extract_practice2_dataset(
     for c in range(6):
         collector.add("real_celeba", p5[1][c], f"gan_cell5_real_col{c}")
 
-    # Cell 21 (final epoch progress PNG): 3x4 -> Row 1: fake_pix2pix (4)
+    # Cell 21 (final converged epoch progress PNG): 3x4 -> Row 1: fake_pix2pix (4)
     n_cell21_pngs = sum(
         1 for out in gan_nb["cells"][21].get("outputs", []) if "image/png" in out.get("data", {})
     )
@@ -205,9 +223,10 @@ def extract_practice2_dataset(
         for c in range(4):
             collector.add("fake_pix2pix", p21[1][c], f"gan_cell21_col{c}")
 
-    # Save lossless PNGs
     counts: Dict[str, int] = {}
     manifest: Dict[str, Sequence[str]] = {}
+    resolution_str = "64x64 (native cell-center recovery)" if save_native_64 else "raw_subplot_raster"
+
     for cls_name, items in collector.buckets.items():
         cls_dir = output_dir / cls_name
         cls_dir.mkdir(parents=True, exist_ok=True)
@@ -215,18 +234,28 @@ def extract_practice2_dataset(
             existing.unlink()
 
         tags: List[str] = []
-        for idx, (tile, sig_64, tag) in enumerate(items):
-            arr = sig_64.round().clip(0, 255).astype(np.uint8) if save_native_64 else tile
+        for idx, (raw_tile, native_64, tag) in enumerate(items):
+            arr = native_64 if save_native_64 else raw_tile
             out_path = cls_dir / f"{cls_name}_{idx:03d}_{tag}.png"
             Image.fromarray(arr, mode="RGB").save(out_path, format="PNG")
             tags.append(out_path.name)
 
         counts[cls_name] = len(items)
         manifest[cls_name] = tags
-        logger.info(f"Saved {len(items):3d} deduplicated lossless PNGs -> {cls_dir}")
+        logger.info(
+            f"Saved {len(items):3d} deduplicated lossless PNGs ({resolution_str}) -> {cls_dir}"
+        )
 
     save_json(
         {
+            "resolution": "64x64" if save_native_64 else "variable",
+            "recovery_method": "center_cell_point_sampling" if save_native_64 else "raw_crop",
+            "local_weights_available": False,
+            "weights_note": (
+                "Practice 2 notebooks ran on Kaggle (/kaggle/working/); no .keras/.h5 weights "
+                "are stored locally. All unique final-model samples embedded in notebook outputs "
+                "were extracted and deduplicated at native 64x64 resolution."
+            ),
             "counts": counts,
             "total_images": int(sum(counts.values())),
             "sources": [str(diff_nb_path), str(gan_nb_path)],
@@ -244,13 +273,19 @@ def main() -> None:
     parser.add_argument(
         "--native-64",
         action="store_true",
-        help="Downsample extracted Matplotlib tiles back to native 64x64 generator resolution.",
+        default=True,
+        help="Recover native 64x64 generator resolution via center-cell sampling (default: True).",
+    )
+    parser.add_argument(
+        "--raw-raster",
+        action="store_true",
+        help="Keep raw Matplotlib subplot raster dimensions instead of native 64x64.",
     )
     args = parser.parse_args()
     extract_practice2_dataset(
         ref_dir=Path(args.ref_dir),
         output_dir=Path(args.output_dir),
-        save_native_64=args.native_64,
+        save_native_64=not args.raw_raster,
     )
 
 

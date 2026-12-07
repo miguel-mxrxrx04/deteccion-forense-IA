@@ -1,7 +1,12 @@
 """
-PyTorch Dataset and DataLoader factories for Forensic AI Image Detection.
-Provides strict separation of train/val/test transforms, stratified smoke-test subsetting,
-post-processing degradation stress loaders, and Practice 2 Cross-Generator zero-shot loaders.
+PyTorch Dataset and DataLoader factories for Forensic AI Image Detection
+(Harmonized 1:1 Native 64x64 Patch Scale, Zero Pre-Resizing).
+
+Provides:
+  - Train: `RandomCrop(64, 64)` at 1:1 native pixel resolution + forensic augmentations.
+  - Val / Test In-Domain: `CenterCrop(64, 64)` + optional 4-Quadrant Multi-Patch loader.
+  - Post-Processing Degradation Stress Loaders (JPEG Q=90, Q=75, Q=50; Resize 0.5x -> 1.0x).
+  - Zero-Shot Cross-Generator Loaders for Practice 2 (`data/cross_generator_p2/`, native 64x64).
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from .forensics import (
     RandomJPEGCompression,
     ResizeDegradation,
     compute_fft_log_spectrum,
+    extract_four_quadrant_patches,
 )
 
 VALID_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
@@ -87,8 +93,7 @@ def _collect_samples(
             n_f = min(len(fakes), max_samples - n_r)
             idx_r = rng.choice(len(reals), size=n_r, replace=False)
             idx_f = rng.choice(len(fakes), size=n_f, replace=False)
-            subset = [reals[int(i)] for i in sorted(idx_r)] + [fakes[int(i)] for i in sorted(idx_f)]
-            samples = subset
+            samples = [reals[int(i)] for i in sorted(idx_r)] + [fakes[int(i)] for i in sorted(idx_f)]
         else:
             idx = rng.choice(len(samples), size=max_samples, replace=False)
             samples = [samples[int(i)] for i in sorted(idx)]
@@ -98,10 +103,10 @@ def _collect_samples(
 
 class ForensicImageDataset(Dataset):
     """
-    Multi-domain forensic dataset returning:
-      - rgb: Normalized RGB tensor (3, H, W)
-      - fft: Centered 2D FFT log-magnitude spectrum (`fftshift`) (3, H, W) computed BEFORE RGB norm
-      - raw: Unnormalized RGB tensor in [0, 1] (3, H, W) for the 30-filter SRM high-pass layer
+    Single-patch 1:1 native forensic dataset returning:
+      - rgb: Normalized RGB tensor (3, 64, 64)
+      - fft: Centered 2D FFT log-magnitude spectrum (`fftshift`) (3, 64, 64)
+      - raw: Unnormalized RGB tensor in [0, 1] (3, 64, 64) for the 30-filter SRM layer
       - label: Binary float target (0.0 = Real, 1.0 = AI-Generated)
       - path: Original file path
     """
@@ -109,7 +114,7 @@ class ForensicImageDataset(Dataset):
     def __init__(
         self,
         root_dir: str | Path,
-        image_size: int = 256,
+        image_size: int = 64,
         normalize_mean: Tuple[float, float, float] = (0.485, 0.456, 0.406),
         normalize_std: Tuple[float, float, float] = (0.229, 0.224, 0.225),
         pil_transform: Optional[Callable[[Image.Image], Image.Image]] = None,
@@ -126,7 +131,7 @@ class ForensicImageDataset(Dataset):
             max_samples=max_samples,
             seed=seed,
         )
-        self.image_size = image_size
+        self.image_size = int(image_size)
         self.pil_transform = pil_transform
         self.fft_eps = fft_eps
         self.fft_normalize = fft_normalize
@@ -166,8 +171,68 @@ class ForensicImageDataset(Dataset):
         }
 
 
+class ForensicMultiPatchDataset(Dataset):
+    """
+    4-Quadrant Native Multi-Patch Evaluation Dataset (Zero Interpolation):
+    Returns 4 disjoint native `size x size` quadrant tensors per image:
+      - rgb: (4, 3, 64, 64)
+      - fft: (4, 3, 64, 64)
+      - raw: (4, 3, 64, 64)
+    """
+
+    def __init__(
+        self,
+        root_dir: str | Path,
+        image_size: int = 64,
+        normalize_mean: Tuple[float, float, float] = (0.485, 0.456, 0.406),
+        normalize_std: Tuple[float, float, float] = (0.229, 0.224, 0.225),
+        degradation: Optional[Callable[[Image.Image], Image.Image]] = None,
+        fft_eps: float = 1e-6,
+        fft_normalize: bool = True,
+        max_samples: Optional[int] = None,
+        seed: int = 42,
+    ) -> None:
+        self.root_dir = Path(root_dir)
+        self.samples = _collect_samples(self.root_dir, max_samples=max_samples, seed=seed)
+        self.image_size = int(image_size)
+        self.degradation = degradation
+        self.fft_eps = fft_eps
+        self.fft_normalize = fft_normalize
+
+        self.to_tensor = transforms.ToTensor()
+        self.normalize_rgb = transforms.Normalize(mean=normalize_mean, std=normalize_std)
+
+    def __len__(self) -> int:
+        return len(self.samples)
+
+    def __getitem__(self, idx: int) -> Dict[str, Any]:
+        path, label = self.samples[idx]
+        with Image.open(path) as img:
+            img = img.convert("RGB")
+            patches = extract_four_quadrant_patches(img, size=self.image_size)
+
+        rgbs, ffts, raws = [], [], []
+        for p in patches:
+            if self.degradation is not None:
+                p = self.degradation(p)
+            raw_t = self.to_tensor(p)
+            fft_t = compute_fft_log_spectrum(raw_t, eps=self.fft_eps, normalize=self.fft_normalize)
+            rgb_t = self.normalize_rgb(raw_t)
+            rgbs.append(rgb_t)
+            ffts.append(fft_t)
+            raws.append(raw_t)
+
+        return {
+            "rgb": torch.stack(rgbs, dim=0),
+            "fft": torch.stack(ffts, dim=0),
+            "raw": torch.stack(raws, dim=0),
+            "label": torch.tensor(float(label), dtype=torch.float32),
+            "path": str(path),
+        }
+
+
 def build_train_pil_transform(cfg: Dict[str, Any]) -> Callable[[Image.Image], Image.Image]:
-    """Forensic-aware training transform pipeline (Corvi et al., ICASSP 2023 [8])."""
+    """Strict 1:1 RandomCrop(64, 64) + forensic-aware training augmentations (no Resize)."""
     data_cfg = cfg["data"]
     aug_cfg = data_cfg["augmentation"]
     size = int(data_cfg["image_size"])
@@ -194,7 +259,7 @@ def build_eval_pil_transform(
     cfg: Dict[str, Any],
     degradation: Optional[Callable[[Image.Image], Image.Image]] = None,
 ) -> Callable[[Image.Image], Image.Image]:
-    """Deterministic evaluation pipeline with optional forensic degradation stress test."""
+    """Deterministic 1:1 CenterCrop(64, 64) evaluation pipeline + optional post-processing stress test."""
     size = int(cfg["data"]["image_size"])
     ops: List[Callable[[Image.Image], Image.Image]] = [
         ForensicCropOrResize(size=size, train=False, allow_random_crop=False)
@@ -226,7 +291,7 @@ def _make_loader(
 
 
 def build_dataloaders(cfg: Dict[str, Any]) -> Dict[str, DataLoader]:
-    """Construct train, val, and clean test DataLoaders from data_dir."""
+    """Construct train, val, and clean test 1:1 native 64x64 DataLoaders."""
     data_dir = Path(cfg["data"]["data_dir"])
     size = int(cfg["data"]["image_size"])
     mean = tuple(cfg["data"]["normalize_mean"])
@@ -284,6 +349,37 @@ def build_dataloaders(cfg: Dict[str, Any]) -> Dict[str, DataLoader]:
     }
 
 
+def build_multipatch_loader(
+    cfg: Dict[str, Any],
+    split: str = "test",
+    degradation: Optional[Callable[[Image.Image], Image.Image]] = None,
+) -> DataLoader:
+    """Build 4-Quadrant Native Multi-Patch DataLoader for validation or test splits."""
+    seed = int(cfg["experiment"]["seed"])
+    smoke_cap = cfg["data"].get("max_samples_smoke")
+    eval_cap = max(20, int(smoke_cap) // 2) if smoke_cap is not None else None
+
+    ds = ForensicMultiPatchDataset(
+        root_dir=Path(cfg["data"]["data_dir"]) / split,
+        image_size=int(cfg["data"]["image_size"]),
+        normalize_mean=tuple(cfg["data"]["normalize_mean"]),
+        normalize_std=tuple(cfg["data"]["normalize_std"]),
+        degradation=degradation,
+        fft_eps=float(cfg["data"]["forensics"]["fft_log_eps"]),
+        fft_normalize=bool(cfg["data"]["forensics"]["fft_normalize"]),
+        max_samples=eval_cap,
+        seed=seed,
+    )
+    return _make_loader(
+        ds,
+        batch_size=max(8, int(cfg["data"]["batch_size"]) // 2),
+        shuffle=False,
+        num_workers=int(cfg["experiment"]["num_workers"]),
+        pin_memory=bool(cfg["experiment"]["pin_memory"]) and torch.cuda.is_available(),
+        seed=seed,
+    )
+
+
 def build_degraded_loader(
     cfg: Dict[str, Any],
     degradation_type: str,
@@ -331,7 +427,7 @@ def build_ood_loader(
     ood_dir: str | Path | None = None,
     allowed_subdirs: Optional[Sequence[str]] = None,
 ) -> Optional[DataLoader]:
-    """Build DataLoader for zero-shot cross-generator OOD evaluation."""
+    """Build DataLoader for zero-shot cross-generator OOD evaluation (native 64x64)."""
     target_dir = Path(ood_dir or cfg["data"].get("ood_test_dir", ""))
     if not target_dir.exists():
         return None
@@ -367,9 +463,9 @@ def build_ood_suite_loaders(
 ) -> Dict[str, DataLoader]:
     """
     Build combined and per-generator OOD DataLoaders for Practice 2 (`data/cross_generator_p2/`):
-      - `OOD Cross-Gen (All P2)` : `real_celeba` vs (`fake_pix2pix` + `fake_diffusion`)
-      - `OOD cGAN (Pix2Pix)`     : `real_celeba` vs `fake_pix2pix`
-      - `OOD Diffusion (DDIM)`   : `real_celeba` vs `fake_diffusion`
+      - `OOD Cross-Gen (P2)` : `real_celeba` vs (`fake_pix2pix` + `fake_diffusion`)
+      - `OOD Pix2Pix (cGAN)` : `real_celeba` vs `fake_pix2pix`
+      - `OOD DDIM (Diff)`    : `real_celeba` vs `fake_diffusion`
     """
     target_dir = Path(ood_dir or cfg["data"].get("ood_test_dir", ""))
     suite: Dict[str, DataLoader] = {}

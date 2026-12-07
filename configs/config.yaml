@@ -1,14 +1,15 @@
 # ==============================================================================
 # Forensic AI Image Detection - Configuration File
 # Proyecto Final: Métodos Generativos (ETSISI - UPM)
+# Harmonized 1:1 Native 64x64 Patch Scale (Zero Interpolation Resampling)
 # ==============================================================================
 
 experiment:
-  name: "forensic_fusion_sd14"
+  name: "forensic_fusion"
   seed: 42
   output_dir: "outputs"
   device: "auto" # "auto", "cuda", "mps", "cpu"
-  num_workers: 2 # Respect GPU/CPU parallelism budget
+  num_workers: 2
   pin_memory: true
   mixed_precision: true # Automatic Mixed Precision (AMP) on NVIDIA RTX GPUs
 
@@ -24,33 +25,33 @@ data:
     val: 750    # 1,500 total (  750 real +   750 ai)
     test: 750   # 1,500 total (  750 real +   750 ai)
 
-  # Zero-shot Cross-Generator evaluation dataset from Practice 2 (CelebAMask-HQ)
+  # Zero-shot Cross-Generator evaluation dataset from Practice 2 (native 64x64 CelebAMask-HQ)
   # Subfolders: real_celeba (0), fake_pix2pix (1), fake_diffusion (1)
   ood_test_dir: "data/cross_generator_p2"
 
-  # Optional cap per split for quick smoke-testing (null = full dataset)
+  # Optional cap per split for quick smoke-testing (null = full 11,000 dataset)
   max_samples_smoke: null
 
-  # Preprocessing
-  image_size: 256 # Native crop/resize preserving high-frequency forensic traces
-  batch_size: 32
+  # 1:1 Native Patch Preprocessing (NO Resize / NO Bilinear or Bicubic Interpolation)
+  image_size: 64
+  batch_size: 64
   normalize_mean: [0.485, 0.456, 0.406]
   normalize_std: [0.229, 0.224, 0.225]
 
   # Forensic feature extraction
   forensics:
     fft_log_eps: 1.0e-6
-    fft_normalize: true # Per-image z-score standardization of 2D log-magnitude spectrum
+    fft_normalize: true # Per-patch z-score standardization of 2D log-magnitude spectrum
     use_srm: true       # 30 canonical 5x5 SRM high-pass residual filters
 
-  # Forensic-aware training augmentations (Corvi et al., ICASSP 2023 [8])
+  # Forensic-aware training augmentations on native 64x64 patches (Corvi et al., ICASSP 2023 [8])
   augmentation:
     horizontal_flip_prob: 0.5
-    jpeg_prob: 0.5
+    jpeg_prob: 0.4
     jpeg_quality_range: [50, 95]
-    gaussian_blur_prob: 0.2
-    gaussian_blur_sigma: [0.1, 1.5]
-    random_crop: true # Native-resolution crop before resize when image > image_size
+    gaussian_blur_prob: 0.15
+    gaussian_blur_sigma: [0.1, 1.2]
+    random_crop: true # Strict 1:1 RandomCrop(64, 64) in train, CenterCrop(64, 64) in val/test
 
 model:
   # Strict 100% from-scratch ablation architectures (seed=42, NO pretrained backbones):
@@ -64,33 +65,35 @@ model:
   preserve_high_freq_stem: true # Stride-1 stem without maxpool (Gragnaniello/Corvi trick)
   use_srm_branch: true
   srm_clamp: 3.0
-  radial_bins: 128
+  radial_bins: 32 # Exact axial Nyquist bin count for 64x64 2D FFT (64 // 2 = 32 rings)
   fft_embed_dim: 256
   fusion_embed_dim: 256
   dropout: 0.3
 
 training:
-  epochs: 25
+  epochs: 30
   optimizer: "adamw"
-  learning_rate: 3.0e-4 # Optimal initial LR for from-scratch SE-ResNet + AdamW
+  learning_rate: 3.0e-4
   weight_decay: 1.0e-2
-  scheduler: "cosine"
+  scheduler: "cosine" # CosineAnnealingLR (with linear warmup)
   warmup_epochs: 2
-  loss: "bce" # "bce" or "focal"
+  loss: "bce"
   label_smoothing: 0.05
   focal_gamma: 2.0
   grad_clip_norm: 1.0
-  early_stopping_patience: 6
+  early_stopping_patience: 8
   monitor_metric: "auc"
 
 evaluation:
   threshold: 0.5 # Default classification threshold (optimal EER threshold also reported)
-  # Robustness stress tests (Corvi et al., ICASSP 2023 [8])
+  multi_patch_eval: true # Also evaluate 4-Quadrant Native Multi-Patch aggregation on Test In-Domain
+  # Forensic post-processing robustness stress tests
   jpeg_qualities: [90, 75, 50]
-  resize_scales: [0.75, 0.5]
-  blur_sigmas: [1.0, 2.0]
+  resize_scales: [0.5] # 0.5x -> 1.0x rescaling degradation (32x32 -> 64x64)
+  blur_sigmas: [1.0]
 
 explainability:
   dpi: 300 # Publication-ready 300 DPI figures for UPM LaTeX report
-  num_samples_spectrum: 500
+  paper_figures_dir: "outputs/figuras_paper"
+  num_samples_spectrum: 750 # Use full 750 real + 750 AI test patches for crisp average spectra
   gradcam_samples: 8

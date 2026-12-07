@@ -50,6 +50,9 @@ class RGBOnlyNet(nn.Module):
     def get_gradcam_target_layer(self) -> nn.Module:
         return self.spatial.target_layer
 
+    def get_spectral_gradcam_target_layer(self) -> nn.Module | None:
+        return None
+
     def forward(
         self,
         rgb: torch.Tensor,
@@ -88,6 +91,9 @@ class SRMOnlyNet(nn.Module):
     def get_gradcam_target_layer(self) -> nn.Module:
         return self.srm_encoder.target_layer
 
+    def get_spectral_gradcam_target_layer(self) -> nn.Module | None:
+        return None
+
     def forward(
         self,
         rgb: torch.Tensor,
@@ -122,6 +128,9 @@ class FFTOnlyNet(nn.Module):
         self.modality_names = ["FFT"]
 
     def get_gradcam_target_layer(self) -> nn.Module:
+        return self.spectral.target_layer
+
+    def get_spectral_gradcam_target_layer(self) -> nn.Module | None:
         return self.spectral.target_layer
 
     def forward(
@@ -205,6 +214,10 @@ class ForensicFusionNet(nn.Module):
         if self.use_srm_branch:
             return self.srm_encoder.target_layer
         return self.spatial.target_layer
+
+    def get_spectral_gradcam_target_layer(self) -> nn.Module | None:
+        """Target last SE-ResBlock of 2D FFT spectral stream."""
+        return self.spectral.target_layer
 
     def forward(
         self,

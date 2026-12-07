@@ -1,0 +1,14 @@
+{
+  "patch_size": 64,
+  "n_real_imagenet": 750,
+  "n_sd14": 750,
+  "hf_gap_sd14_minus_real": -0.05556477391101993,
+  "hf_gap_ddim_minus_celeba": -0.001509334150788876,
+  "hf_gap_pix2pix_minus_celeba": -0.03515580568259111,
+  "test_confusion_counts": {
+    "TN": 727,
+    "TP": 748,
+    "FP": 23,
+    "FN": 2
+  }
+}

@@ -384,9 +384,10 @@ class AzimuthalRadialDescriptor(nn.Module):
         _init_weights_from_scratch(self)
 
     def _get_ring_matrix(self, h: int, w: int, device: torch.device, dtype: torch.dtype) -> torch.Tensor:
-        """Build normalized (H*W, num_bins) ring-membership matrix for fast batched matmul."""
+        """Build normalized (H*W, eff_bins) ring-membership matrix with zero empty bins."""
         if self._cached_hw != (h, w) or self._ring_matrix.device != device or self._ring_matrix.dtype != dtype:
             cy, cx = h // 2, w // 2
+            eff_bins = min(self.num_bins, max(8, min(cx, cy)))
             yy, xx = torch.meshgrid(
                 torch.arange(h, device=device, dtype=torch.float32),
                 torch.arange(w, device=device, dtype=torch.float32),
@@ -394,9 +395,9 @@ class AzimuthalRadialDescriptor(nn.Module):
             )
             max_r = float(min(cx, cy))
             r_norm = torch.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / max(max_r, 1.0)
-            bin_idx = torch.clamp((r_norm * (self.num_bins - 1)).long(), 0, self.num_bins - 1).view(-1)
+            bin_idx = torch.clamp((r_norm * (eff_bins - 1)).long(), 0, eff_bins - 1).view(-1)
 
-            one_hot = F.one_hot(bin_idx, num_classes=self.num_bins).to(dtype=torch.float32)  # (H*W, R)
+            one_hot = F.one_hot(bin_idx, num_classes=eff_bins).to(dtype=torch.float32)  # (H*W, eff_bins)
             counts = one_hot.sum(dim=0, keepdim=True).clamp(min=1.0)
             ring_mat = (one_hot / counts).to(dtype=dtype)
             self._ring_matrix = ring_mat
@@ -446,7 +447,9 @@ class FrequencySpectrumCNN(nn.Module):
         # +1 channel for explicit normalized radial coordinate r(u, v) in [0, 1]
         c_in = in_channels + 1
 
-        self.stage1 = SEResidualBlock(c_in, 32, stride=2)
+        # Stride-1 first stage preserves 1-bin periodic GAN/VAE frequency spikes on 64x64 spectra
+        # and maintains an 8x8 spatial resolution at stage4 for crisp Spectral Grad-CAM.
+        self.stage1 = SEResidualBlock(c_in, 32, stride=1)
         self.stage2 = SEResidualBlock(32, 64, stride=2)
         self.stage3 = SEResidualBlock(64, 128, stride=2)
         self.stage4 = SEResidualBlock(128, 256, stride=2)

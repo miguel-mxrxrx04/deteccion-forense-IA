@@ -1,0 +1,15 @@
+2026-12-07 19:03:18 | INFO | Loaded checkpoint: outputs/fft_only/best_model.pt (arch=fft_only, epoch=30)
+2026-12-07 19:03:18 | INFO | Registered OOD split 'OOD Cross-Gen (P2)' (108 images).
+2026-12-07 19:03:18 | INFO | Registered OOD split 'OOD Pix2Pix (cGAN)' (46 images).
+2026-12-07 19:03:18 | INFO | Registered OOD split 'OOD DDIM (Diff)' (90 images).
+2026-12-07 19:03:23 | INFO | [Clean Test        ] AUC=0.9867 | BalAcc=0.9433 | F1=0.9430 | EER=0.0547
+2026-12-07 19:03:30 | INFO | [Clean 4-Quad      ] AUC=0.9988 | BalAcc=0.9800 | F1=0.9802 | EER=0.0153
+2026-12-07 19:03:36 | INFO | [JPEG Q=90         ] AUC=0.8634 | BalAcc=0.7147 | F1=0.6409 | EER=0.2147
+2026-12-07 19:03:41 | INFO | [JPEG Q=75         ] AUC=0.8190 | BalAcc=0.6940 | F1=0.6172 | EER=0.2553
+2026-12-07 19:03:47 | INFO | [JPEG Q=50         ] AUC=0.7706 | BalAcc=0.6633 | F1=0.6027 | EER=0.3000
+2026-12-07 19:03:52 | INFO | [Resize 0.50x      ] AUC=0.5385 | BalAcc=0.5333 | F1=0.4318 | EER=0.4733
+2026-12-07 19:03:58 | INFO | [Blur sigma=1.0    ] AUC=0.7600 | BalAcc=0.6887 | F1=0.7046 | EER=0.3147
+2026-12-07 19:03:58 | INFO | [OOD Cross-Gen (P2)] AUC=0.4737 | BalAcc=0.5312 | F1=0.1176 | EER=0.5429
+2026-12-07 19:03:58 | INFO | [OOD Pix2Pix (cGAN)] AUC=0.5298 | BalAcc=0.5833 | F1=0.2857 | EER=0.4821
+2026-12-07 19:03:58 | INFO | [OOD DDIM (Diff)   ] AUC=0.4574 | BalAcc=0.5161 | F1=0.0625 | EER=0.5501
+2026-12-07 19:03:59 | INFO | Evaluation artifacts (300 DPI) saved to /home/miguelspc/projects/deteccion-forense-IA/outputs/fft_only/evaluation
