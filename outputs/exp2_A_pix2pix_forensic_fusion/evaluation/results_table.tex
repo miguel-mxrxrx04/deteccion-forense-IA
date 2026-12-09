@@ -1,0 +1,20 @@
+\begin{table}[ht]
+\centering
+\caption{Evaluation, Robustness & Cross-Generator (forensic_fusion)}
+\begin{tabular}{lcccc}
+\toprule
+Condition & AUC-ROC $\uparrow$ & Bal. Acc $\uparrow$ & F1-Score $\uparrow$ & EER $\downarrow$ \\
+\midrule
+Clean Test & 0.9963 & 0.9807 & 0.9807 & 0.0207 \\
+Clean 4-Quad & 0.9963 & 0.9807 & 0.9807 & 0.0207 \\
+JPEG Q=90 & 0.9957 & 0.9707 & 0.9712 & 0.0240 \\
+JPEG Q=75 & 0.9964 & 0.9793 & 0.9793 & 0.0213 \\
+JPEG Q=50 & 0.9711 & 0.9080 & 0.9122 & 0.0860 \\
+Resize 0.50x & 0.9314 & 0.8507 & 0.8420 & 0.1440 \\
+Blur sigma=1.0 & 0.9815 & 0.9327 & 0.9320 & 0.0653 \\
+OOD Cross-Gen (P2) & 0.7680 & 0.7587 & 0.6937 & 0.2937 \\
+OOD Pix2Pix (cGAN) & 0.9963 & 0.9807 & 0.9807 & 0.0207 \\
+OOD DDIM (Diff) & 0.5397 & 0.5367 & 0.1657 & 0.4887 \\
+\bottomrule
+\end{tabular}
+\end{table}
