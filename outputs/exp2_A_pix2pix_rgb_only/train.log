@@ -1,0 +1,52 @@
+2026-12-09 15:44:04 | INFO | Experiment: exp2_A_pix2pix_rgb_only | Arch: rgb_only (from scratch, seed=42) | Device: cuda | AMP: True
+2026-12-09 15:44:06 | INFO | Dataset sizes -> train: 4000 {'real': 2000, 'ai': 2000} | val: 500 {'real': 250, 'ai': 250} | test: 1500 {'real': 750, 'ai': 750}
+2026-12-09 15:44:06 | INFO | Model parameters -> total: 2,972,257 | trainable: 2,972,257 | frozen (30-SRM bank): 0
+2026-12-09 15:44:14 | INFO | Epoch 01/30 (8.1s) | Train Loss=0.6927 AUC=0.5415 | Val Loss=0.6910 AUC=0.5602 BalAcc=0.5500 EER=0.4700
+2026-12-09 15:44:14 | INFO |   -> Saved best checkpoint (auc=0.5602) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:44:21 | INFO | Epoch 02/30 (7.3s) | Train Loss=0.6779 AUC=0.6044 | Val Loss=0.6633 AUC=0.6539 BalAcc=0.6260 EER=0.3860
+2026-12-09 15:44:21 | INFO |   -> Saved best checkpoint (auc=0.6539) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:44:29 | INFO | Epoch 03/30 (7.5s) | Train Loss=0.5873 AUC=0.7674 | Val Loss=0.6137 AUC=0.8757 BalAcc=0.6900 EER=0.2220
+2026-12-09 15:44:29 | INFO |   -> Saved best checkpoint (auc=0.8757) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:44:36 | INFO | Epoch 04/30 (7.5s) | Train Loss=0.4215 AUC=0.9099 | Val Loss=0.4147 AUC=0.9230 BalAcc=0.8320 EER=0.1500
+2026-12-09 15:44:37 | INFO |   -> Saved best checkpoint (auc=0.9230) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:44:44 | INFO | Epoch 05/30 (7.3s) | Train Loss=0.3327 AUC=0.9531 | Val Loss=0.3824 AUC=0.9446 BalAcc=0.8540 EER=0.1360
+2026-12-09 15:44:44 | INFO |   -> Saved best checkpoint (auc=0.9446) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:44:51 | INFO | Epoch 06/30 (7.3s) | Train Loss=0.2683 AUC=0.9761 | Val Loss=0.3994 AUC=0.9584 BalAcc=0.8500 EER=0.1120
+2026-12-09 15:44:51 | INFO |   -> Saved best checkpoint (auc=0.9584) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:44:59 | INFO | Epoch 07/30 (7.8s) | Train Loss=0.2468 AUC=0.9812 | Val Loss=0.3209 AUC=0.9621 BalAcc=0.8860 EER=0.1180
+2026-12-09 15:44:59 | INFO |   -> Saved best checkpoint (auc=0.9621) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:45:07 | INFO | Epoch 08/30 (7.8s) | Train Loss=0.2134 AUC=0.9890 | Val Loss=0.3365 AUC=0.9639 BalAcc=0.8840 EER=0.1180
+2026-12-09 15:45:07 | INFO |   -> Saved best checkpoint (auc=0.9639) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:45:15 | INFO | Epoch 09/30 (7.7s) | Train Loss=0.1919 AUC=0.9926 | Val Loss=0.5076 AUC=0.9660 BalAcc=0.8240 EER=0.0940
+2026-12-09 15:45:15 | INFO |   -> Saved best checkpoint (auc=0.9660) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:45:22 | INFO | Epoch 10/30 (7.5s) | Train Loss=0.1838 AUC=0.9932 | Val Loss=0.3474 AUC=0.9664 BalAcc=0.8960 EER=0.1060
+2026-12-09 15:45:22 | INFO |   -> Saved best checkpoint (auc=0.9664) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:45:30 | INFO | Epoch 11/30 (7.6s) | Train Loss=0.1805 AUC=0.9949 | Val Loss=0.3654 AUC=0.9686 BalAcc=0.8880 EER=0.1000
+2026-12-09 15:45:30 | INFO |   -> Saved best checkpoint (auc=0.9686) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:45:37 | INFO | Epoch 12/30 (7.5s) | Train Loss=0.1625 AUC=0.9974 | Val Loss=0.3449 AUC=0.9685 BalAcc=0.8980 EER=0.0960
+2026-12-09 15:45:45 | INFO | Epoch 13/30 (7.5s) | Train Loss=0.1568 AUC=0.9968 | Val Loss=0.2991 AUC=0.9773 BalAcc=0.9100 EER=0.0860
+2026-12-09 15:45:45 | INFO |   -> Saved best checkpoint (auc=0.9773) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:45:52 | INFO | Epoch 14/30 (7.5s) | Train Loss=0.1588 AUC=0.9968 | Val Loss=0.3052 AUC=0.9716 BalAcc=0.9040 EER=0.0920
+2026-12-09 15:46:00 | INFO | Epoch 15/30 (7.8s) | Train Loss=0.1562 AUC=0.9964 | Val Loss=0.3574 AUC=0.9736 BalAcc=0.8980 EER=0.0860
+2026-12-09 15:46:08 | INFO | Epoch 16/30 (7.7s) | Train Loss=0.1486 AUC=0.9985 | Val Loss=0.3087 AUC=0.9744 BalAcc=0.9140 EER=0.0820
+2026-12-09 15:46:15 | INFO | Epoch 17/30 (7.7s) | Train Loss=0.1479 AUC=0.9978 | Val Loss=0.2434 AUC=0.9845 BalAcc=0.9400 EER=0.0540
+2026-12-09 15:46:15 | INFO |   -> Saved best checkpoint (auc=0.9845) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:46:23 | INFO | Epoch 18/30 (7.6s) | Train Loss=0.1358 AUC=0.9986 | Val Loss=0.2795 AUC=0.9807 BalAcc=0.9220 EER=0.0820
+2026-12-09 15:46:31 | INFO | Epoch 19/30 (7.8s) | Train Loss=0.1376 AUC=0.9988 | Val Loss=0.3208 AUC=0.9881 BalAcc=0.9040 EER=0.0640
+2026-12-09 15:46:31 | INFO |   -> Saved best checkpoint (auc=0.9881) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:46:39 | INFO | Epoch 20/30 (7.8s) | Train Loss=0.1344 AUC=0.9981 | Val Loss=0.2516 AUC=0.9872 BalAcc=0.9300 EER=0.0640
+2026-12-09 15:46:46 | INFO | Epoch 21/30 (7.7s) | Train Loss=0.1279 AUC=0.9998 | Val Loss=0.2935 AUC=0.9779 BalAcc=0.9260 EER=0.0760
+2026-12-09 15:46:54 | INFO | Epoch 22/30 (7.3s) | Train Loss=0.1297 AUC=0.9991 | Val Loss=0.2528 AUC=0.9889 BalAcc=0.9400 EER=0.0580
+2026-12-09 15:46:54 | INFO |   -> Saved best checkpoint (auc=0.9889) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:47:01 | INFO | Epoch 23/30 (7.5s) | Train Loss=0.1284 AUC=0.9996 | Val Loss=0.2522 AUC=0.9876 BalAcc=0.9260 EER=0.0580
+2026-12-09 15:47:08 | INFO | Epoch 24/30 (7.4s) | Train Loss=0.1302 AUC=0.9995 | Val Loss=0.2514 AUC=0.9883 BalAcc=0.9380 EER=0.0600
+2026-12-09 15:47:16 | INFO | Epoch 25/30 (7.8s) | Train Loss=0.1312 AUC=0.9989 | Val Loss=0.2368 AUC=0.9895 BalAcc=0.9420 EER=0.0520
+2026-12-09 15:47:16 | INFO |   -> Saved best checkpoint (auc=0.9895) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:47:24 | INFO | Epoch 26/30 (7.6s) | Train Loss=0.1319 AUC=0.9993 | Val Loss=0.2384 AUC=0.9894 BalAcc=0.9380 EER=0.0520
+2026-12-09 15:47:31 | INFO | Epoch 27/30 (7.4s) | Train Loss=0.1277 AUC=0.9998 | Val Loss=0.2396 AUC=0.9898 BalAcc=0.9400 EER=0.0540
+2026-12-09 15:47:31 | INFO |   -> Saved best checkpoint (auc=0.9898) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:47:39 | INFO | Epoch 28/30 (7.5s) | Train Loss=0.1255 AUC=0.9996 | Val Loss=0.2439 AUC=0.9900 BalAcc=0.9420 EER=0.0480
+2026-12-09 15:47:39 | INFO |   -> Saved best checkpoint (auc=0.9900) to outputs/exp2_A_pix2pix_rgb_only/best_model.pt
+2026-12-09 15:47:46 | INFO | Epoch 29/30 (7.6s) | Train Loss=0.1244 AUC=1.0000 | Val Loss=0.2572 AUC=0.9895 BalAcc=0.9360 EER=0.0540
+2026-12-09 15:47:54 | INFO | Epoch 30/30 (7.4s) | Train Loss=0.1257 AUC=0.9992 | Val Loss=0.2386 AUC=0.9888 BalAcc=0.9480 EER=0.0540
+2026-12-09 15:47:55 | INFO | Training completed in 3.80 min. Best model: outputs/exp2_A_pix2pix_rgb_only/best_model.pt
