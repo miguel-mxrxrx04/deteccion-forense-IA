@@ -1,0 +1,20 @@
+\begin{table}[ht]
+\centering
+\caption{Evaluation, Robustness & Cross-Generator (fft_only)}
+\begin{tabular}{lcccc}
+\toprule
+Condition & AUC-ROC $\uparrow$ & Bal. Acc $\uparrow$ & F1-Score $\uparrow$ & EER $\downarrow$ \\
+\midrule
+Clean Test & 0.9047 & 0.8187 & 0.8311 & 0.1747 \\
+Clean 4-Quad & 0.9047 & 0.8180 & 0.8305 & 0.1733 \\
+JPEG Q=90 & 0.8980 & 0.7733 & 0.8066 & 0.1700 \\
+JPEG Q=75 & 0.9045 & 0.8207 & 0.8341 & 0.1793 \\
+JPEG Q=50 & 0.8162 & 0.7073 & 0.7541 & 0.2593 \\
+Resize 0.50x & 0.8215 & 0.7367 & 0.7140 & 0.2647 \\
+Blur sigma=1.0 & 0.8502 & 0.7700 & 0.7592 & 0.2220 \\
+OOD Cross-Gen (P2) & 0.8166 & 0.7373 & 0.7856 & 0.2623 \\
+OOD Pix2Pix (cGAN) & 0.9047 & 0.8187 & 0.8311 & 0.1747 \\
+OOD DDIM (Diff) & 0.7285 & 0.6560 & 0.6223 & 0.3313 \\
+\bottomrule
+\end{tabular}
+\end{table}

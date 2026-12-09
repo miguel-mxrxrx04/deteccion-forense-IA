@@ -1,0 +1,15 @@
+2026-12-09 15:51:31 | INFO | Loaded checkpoint: outputs/exp2_A_pix2pix_fft_only/best_model.pt (arch=fft_only, epoch=13)
+2026-12-09 15:51:37 | INFO | Registered OOD split 'OOD Cross-Gen (P2)' (2250 images).
+2026-12-09 15:51:37 | INFO | Registered OOD split 'OOD Pix2Pix (cGAN)' (1500 images).
+2026-12-09 15:51:37 | INFO | Registered OOD split 'OOD DDIM (Diff)' (1500 images).
+2026-12-09 15:51:40 | INFO | [Clean Test        ] AUC=0.9047 | BalAcc=0.8187 | F1=0.8311 | EER=0.1747
+2026-12-09 15:51:46 | INFO | [Clean 4-Quad      ] AUC=0.9047 | BalAcc=0.8180 | F1=0.8305 | EER=0.1733
+2026-12-09 15:51:49 | INFO | [JPEG Q=90         ] AUC=0.8980 | BalAcc=0.7733 | F1=0.8066 | EER=0.1700
+2026-12-09 15:51:51 | INFO | [JPEG Q=75         ] AUC=0.9045 | BalAcc=0.8207 | F1=0.8341 | EER=0.1793
+2026-12-09 15:51:54 | INFO | [JPEG Q=50         ] AUC=0.8162 | BalAcc=0.7073 | F1=0.7541 | EER=0.2593
+2026-12-09 15:51:56 | INFO | [Resize 0.50x      ] AUC=0.8215 | BalAcc=0.7367 | F1=0.7140 | EER=0.2647
+2026-12-09 15:51:58 | INFO | [Blur sigma=1.0    ] AUC=0.8502 | BalAcc=0.7700 | F1=0.7592 | EER=0.2220
+2026-12-09 15:52:02 | INFO | [OOD Cross-Gen (P2)] AUC=0.8166 | BalAcc=0.7373 | F1=0.7856 | EER=0.2623
+2026-12-09 15:52:04 | INFO | [OOD Pix2Pix (cGAN)] AUC=0.9047 | BalAcc=0.8187 | F1=0.8311 | EER=0.1747
+2026-12-09 15:52:06 | INFO | [OOD DDIM (Diff)   ] AUC=0.7285 | BalAcc=0.6560 | F1=0.6223 | EER=0.3313
+2026-12-09 15:52:08 | INFO | Evaluation artifacts (300 DPI) saved to /tmp/repo/outputs/exp2_A_pix2pix_fft_only/evaluation
