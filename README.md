@@ -14,6 +14,13 @@ El estudio responde experimentalmente a tres preguntas científicas:
 1. **¿Qué dominio físico aporta mayor evidencia forense?** Comparamos mediante un estudio de ablación controlado píxeles espaciales (`rgb_only`), residuos de ruido paso alto con 30 filtros SRM (`srm_only`), análisis frecuencial 2D + perfil azimutal 1D (`fft_only`) y nuestra fusión adaptativa por compuertas (`forensic_fusion`).
 2. **¿Cómo responde cada rama ante degradaciones post-procesado?** Evaluamos compresión **JPEG ($Q=90, 75, 50$)**, **reescalado ($0,5\times \to 1,0\times$)** y desenfoque gaussiano, analizando cómo las compuertas de atención reequilibran dinámicamente las ramas cuando desaparecen las altas frecuencias.
 3. **¿Generaliza *zero-shot* a generadores y dominios semánticos no vistos?** Evaluamos sin reentrenar sobre nuestras propias imágenes $64\times 64$ de la Práctica 2 (`real_celeba` vs. `fake_pix2pix` y `real_celeba` vs. `fake_diffusion`).
+4. **¿Generaliza entre generadores cuando el dominio es el mismo? (Experimento 2)** Fijamos el dominio (caras de CelebAMask-HQ, $64\times 64$, mismo formato JPEG) y solo cambiamos el generador: entrenamos con reales + uno de nuestros generadores de la Práctica 2 y evaluamos con el otro, en las dos direcciones.
+
+| | Entrenamiento | Evaluación | Qué cambia entre entrenar y evaluar |
+| :--- | :--- | :--- | :--- |
+| **Experimento 1** (preguntas 1–3) | GenImage (SD v1.4, ImageNet) | GenImage + Práctica 2 | Dominio **y** generador |
+| **Experimento 2** (pregunta 4) | Caras P2: reales + Pix2Pix, o reales + DDIM | El otro generador de la P2 | **Solo** el generador |
+
 
 ---
 
@@ -42,6 +49,17 @@ Extraído a resolución nativa **$64\times 64$** mediante muestreo exacto de cen
 - `fake_pix2pix/`: **18** rostros generados por nuestra **cGAN SPADE-Pix2Pix** ($64\times 64$).
 - `fake_diffusion/`: **62** rostros generados por nuestra **Difusión DDIM *v-prediction* (50 pasos)** ($64\times 64$).
 
+### 3. Conjunto del Experimento 2 (`data/exp2/`)
+Generado con `kaggle/generarexp2.ipynb` a partir de los pesos finales de la Práctica 2 (`difusion_unet_ema.keras` y el generador EMA de `pix2pix_v4`):
+- **Caras:** las **3.000 caras de test de la Práctica 2** (misma permutación con semilla 42 en los dos cuadernos de `practica2_ref/`). Son las únicas que **ninguno de los dos generadores vio al entrenar** y las mismas con las que se calculó su FID.
+- **Generación:** una cara por máscara con cada generador: **DDIM** (50 pasos, $w=1$, misma semilla que la evaluación de la P2) y **Pix2Pix v4** (`training=False`, el modo elegido por FID de validación en la P2).
+- **Separación por identidad:** `2.000 / 250 / 750` caras (train / val / test, semilla 2026). La real y sus dos falsas van siempre al mismo split, así que **ninguna cara de test aparece en entrenamiento**. Los IDs de cada split están en `data/exp2/splits.json`.
+- **Mismo formato para reales y falsas:** las reales de la competición son JPEG $64\times 64$ (calidad ≈ 75). Las falsas se guardan en **JPEG con las mismas tablas de cuantización y submuestreo que su real**, para que el detector no pueda distinguirlas por el formato del archivo (tamaño medio: reales 1.695 B, DDIM 1.608 B, Pix2Pix 1.656 B).
+- **Estructura** (`data/exp2/exp2_datos.zip`, 26 MB):
+  - `exp2_pix2pix/{train,val,test}/{real,ai}` — dirección A (reales + Pix2Pix).
+  - `exp2_ddim/{train,val,test}/{real,ai}` — dirección B (reales + DDIM).
+  - `exp2_cruzado/{real_celeba, fake_pix2pix, fake_diffusion}` — las 750 caras de test con cada generador (`--ood-dir`).
+    
 ---
 
 ## Resumen de Resultados Experimentales (`outputs/resultados_consolidados.json`)
@@ -76,6 +94,17 @@ Extraído a resolución nativa **$64\times 64$** mediante muestreo exacto de cen
 | **`real_celeba` vs. `fake_diffusion` (DDIM)** | 0,3762 | **0,7016** | 0,4574 | 0,5662 |
 | **Práctica 2 Global ($N=108$)** | 0,3781 | **0,7248** | 0,4737 | 0,6129 |
 
+### 4. Experimento 2: Generalización entre Generadores en el Mismo Dominio (`outputs/resumen_exp2_*.csv`)
+
+AUC-ROC sobre las 750 caras de test de cada generador (750 reales + 750 falsas). *Mismo generador* = el que se usó para entrenar; *Cruzado* = el otro.
+
+| Modelo | A: Pix2Pix $\to$ Pix2Pix | **A: Pix2Pix $\to$ DDIM (cruzado)** | B: DDIM $\to$ DDIM | **B: DDIM $\to$ Pix2Pix (cruzado)** |
+| :--- | :---: | :---: | :---: | :---: |
+| **M1: `rgb_only`** | 0,9855 | 0,6477 | 0,9037 | 0,7536 |
+| **M2: `srm_only`** | 0,9871 | 0,5981 | 0,9508 | 0,6119 |
+| **M3: `fft_only`** | 0,9047 | **0,7285** | 0,8257 | **0,7595** |
+| **M4: `forensic_fusion`** | **0,9963** | 0,5397 | **0,9725** | 0,6895 |
+
 ---
 
 ## Reproducción Completa (Paso a Paso)
@@ -102,6 +131,39 @@ python -m src.evaluate --consolidate --num-workers 2
 # 5. Generar figuras científicas a 300 DPI en outputs/figuras_paper/
 python -m src.explainability --checkpoint outputs/forensic_fusion/best_model.pt --num-workers 2
 ```
+### Experimento 2
+
+```bash
+# 1. Datos: descomprimir data/exp2/exp2_datos.zip
+#    (o regenerarlos con kaggle/generarexp2.ipynb a partir de los pesos de la P2)
+unzip data/exp2/exp2_datos.zip -d data/exp2/exp2_datos
+
+# 2. Entrenar y evaluar cada modelo en las dos direcciones (ejemplo con srm_only).
+#    Los nombres exp2_* no pisan los resultados del Experimento 1.
+python -m src.train --config configs/config.yaml --architecture srm_only \
+    --exp-name exp2_A_pix2pix_srm_only --data-dir data/exp2/exp2_datos/exp2_pix2pix --num-workers 2
+python -m src.evaluate --checkpoint outputs/exp2_A_pix2pix_srm_only/best_model.pt \
+    --ood-dir data/exp2/exp2_datos/exp2_cruzado --num-workers 2
+
+python -m src.train --config configs/config.yaml --architecture srm_only \
+    --exp-name exp2_B_ddim_srm_only --data-dir data/exp2/exp2_datos/exp2_ddim --num-workers 2
+python -m src.evaluate --checkpoint outputs/exp2_B_ddim_srm_only/best_model.pt \
+    --ood-dir data/exp2/exp2_datos/exp2_cruzado --num-workers 2
+```
+
+> No usar `--consolidate` para el Experimento 2: reescribe `outputs/resultados_consolidados.json` del Experimento 1.
+
+### Cuadernos de Kaggle (`kaggle/`)
+
+| Cuaderno | Qué hace |
+| :--- | :--- |
+| `01_prueba_corta.ipynb` | Prueba corta del pipeline en Kaggle (pocas imágenes y épocas) para estimar tiempos. |
+| `02_crear_dataset.ipynb` | Descarga GenImage SD v1.4 y lo guarda como Kaggle Dataset. |
+| `generarexp2.ipynb` | Experimento 2: genera las caras DDIM y Pix2Pix de la P2 y crea `exp2_datos.zip` + `splits.json`. |
+| `entrenaryevaluarexp2.ipynb` | Experimento 2, dirección A (`A_pix2pix`): entrena y evalúa los 4 modelos. |
+| `entrenamiento-diff.ipynb` | Experimento 2, dirección B (`B_ddim`): entrena y evalúa los 4 modelos. |
+
+Los tres cuadernos del Experimento 2 se suben **con sus salidas** como registro de la ejecución.
 
 ---
 
@@ -115,6 +177,9 @@ python -m src.explainability --checkpoint outputs/forensic_fusion/best_model.pt 
   - `fig3_mapas_residuos_srm.png` y `fig3b_atlas_30_filtros_srm.png` — Mapas visuales de residuos paso alto SRM y banco de 30 filtros $5\times 5$.
   - `fig4_gradcam_espacial_espectral_aciertos_fallos.png` — Mapas Grad-CAM espaciales y espectrales sobre aciertos (`TN`, `TP`) y fallos (`FP`, `FN`).
   - `fig5_comparativa_ablacion_robustez.png` y `fig6_adaptacion_compuertas_gates.png` — Curvas comparativas de ablación, robustez JPEG/reescalado y adaptación dinámica de compuertas.
+- **Experimento 2:**
+  - `outputs/resumen_exp2_A_pix2pix.csv` y `outputs/resumen_exp2_B_ddim.csv` 
+  - `outputs/exp2_{A_pix2pix,B_ddim}_{rgb_only,srm_only,fft_only,forensic_fusion}/` — por modelo: curvas de entrenamiento, `metrics_summary.csv` (todas las condiciones, incluidos `OOD Pix2Pix (cGAN)` y `OOD DDIM (Diff)`), curvas ROC y matrices de confusión.
 - **Documentación matemática y guía del paper:** `EXPLICACION_TECNICA.md`
 
 ---
