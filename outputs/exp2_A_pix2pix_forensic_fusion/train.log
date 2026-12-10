@@ -44,3 +44,49 @@
 2026-12-09 15:43:10 | INFO | Epoch 30/30 (9.1s) | Train Loss=0.1263 AUC=0.9999 | Val Loss=0.1885 AUC=0.9968 BalAcc=0.9680 EER=0.0320 | Gates: RGB=0.22, SRM=0.65, FFT=0.12
 2026-12-09 15:43:10 | INFO |   -> Saved best checkpoint (auc=0.9968) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
 2026-12-09 15:43:11 | INFO | Training completed in 4.56 min. Best model: outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:03 | INFO | Experiment: exp2_A_pix2pix_forensic_fusion | Arch: forensic_fusion (from scratch, seed=42) | Device: cuda | AMP: True
+2026-12-10 20:19:03 | INFO | Dataset sizes -> train: 4000 {'real': 2000, 'ai': 2000} | val: 500 {'real': 250, 'ai': 250} | test: 1500 {'real': 750, 'ai': 750}
+2026-12-10 20:19:03 | INFO | Model parameters -> total: 7,879,694 | trainable: 7,877,444 | frozen (30-SRM bank): 2,250
+2026-12-10 20:19:08 | INFO | Epoch 01/30 (5.2s) | Train Loss=0.6928 AUC=0.5132 | Val Loss=0.6909 AUC=0.5609 BalAcc=0.5340 EER=0.4660 | Gates: RGB=0.39, SRM=0.34, FFT=0.28
+2026-12-10 20:19:09 | INFO |   -> Saved best checkpoint (auc=0.5609) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:13 | INFO | Epoch 02/30 (4.0s) | Train Loss=0.6583 AUC=0.6610 | Val Loss=0.7920 AUC=0.7054 BalAcc=0.5040 EER=0.3540 | Gates: RGB=0.24, SRM=0.44, FFT=0.32
+2026-12-10 20:19:13 | INFO |   -> Saved best checkpoint (auc=0.7054) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:17 | INFO | Epoch 03/30 (4.1s) | Train Loss=0.4699 AUC=0.8754 | Val Loss=0.4000 AUC=0.9503 BalAcc=0.8320 EER=0.1240 | Gates: RGB=0.28, SRM=0.42, FFT=0.30
+2026-12-10 20:19:17 | INFO |   -> Saved best checkpoint (auc=0.9503) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:21 | INFO | Epoch 04/30 (4.0s) | Train Loss=0.3402 AUC=0.9479 | Val Loss=0.3226 AUC=0.9663 BalAcc=0.8840 EER=0.1020 | Gates: RGB=0.32, SRM=0.38, FFT=0.30
+2026-12-10 20:19:21 | INFO |   -> Saved best checkpoint (auc=0.9663) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:25 | INFO | Epoch 05/30 (4.0s) | Train Loss=0.2554 AUC=0.9776 | Val Loss=1.3659 AUC=0.8944 BalAcc=0.5700 EER=0.1740 | Gates: RGB=0.33, SRM=0.39, FFT=0.27
+2026-12-10 20:19:29 | INFO | Epoch 06/30 (4.1s) | Train Loss=0.2368 AUC=0.9844 | Val Loss=0.6533 AUC=0.9577 BalAcc=0.7760 EER=0.1040 | Gates: RGB=0.25, SRM=0.46, FFT=0.29
+2026-12-10 20:19:33 | INFO | Epoch 07/30 (4.1s) | Train Loss=0.2188 AUC=0.9877 | Val Loss=0.3513 AUC=0.9793 BalAcc=0.8880 EER=0.0640 | Gates: RGB=0.33, SRM=0.39, FFT=0.28
+2026-12-10 20:19:33 | INFO |   -> Saved best checkpoint (auc=0.9793) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:37 | INFO | Epoch 08/30 (4.0s) | Train Loss=0.1918 AUC=0.9934 | Val Loss=0.3669 AUC=0.9780 BalAcc=0.8860 EER=0.0680 | Gates: RGB=0.29, SRM=0.42, FFT=0.30
+2026-12-10 20:19:41 | INFO | Epoch 09/30 (4.0s) | Train Loss=0.1791 AUC=0.9941 | Val Loss=0.2260 AUC=0.9874 BalAcc=0.9420 EER=0.0460 | Gates: RGB=0.24, SRM=0.49, FFT=0.28
+2026-12-10 20:19:41 | INFO |   -> Saved best checkpoint (auc=0.9874) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:45 | INFO | Epoch 10/30 (4.0s) | Train Loss=0.1706 AUC=0.9949 | Val Loss=0.2243 AUC=0.9924 BalAcc=0.9460 EER=0.0500 | Gates: RGB=0.28, SRM=0.44, FFT=0.28
+2026-12-10 20:19:45 | INFO |   -> Saved best checkpoint (auc=0.9924) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:19:49 | INFO | Epoch 11/30 (4.0s) | Train Loss=0.1786 AUC=0.9950 | Val Loss=0.3083 AUC=0.9902 BalAcc=0.9220 EER=0.0400 | Gates: RGB=0.28, SRM=0.42, FFT=0.30
+2026-12-10 20:19:53 | INFO | Epoch 12/30 (4.0s) | Train Loss=0.1618 AUC=0.9973 | Val Loss=0.8636 AUC=0.9165 BalAcc=0.7120 EER=0.1140 | Gates: RGB=0.33, SRM=0.39, FFT=0.29
+2026-12-10 20:19:57 | INFO | Epoch 13/30 (4.0s) | Train Loss=0.1541 AUC=0.9977 | Val Loss=0.2099 AUC=0.9925 BalAcc=0.9520 EER=0.0480 | Gates: RGB=0.27, SRM=0.42, FFT=0.30
+2026-12-10 20:19:58 | INFO |   -> Saved best checkpoint (auc=0.9925) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:20:02 | INFO | Epoch 14/30 (4.1s) | Train Loss=0.1466 AUC=0.9986 | Val Loss=0.2202 AUC=0.9882 BalAcc=0.9600 EER=0.0440 | Gates: RGB=0.29, SRM=0.41, FFT=0.29
+2026-12-10 20:20:06 | INFO | Epoch 15/30 (4.0s) | Train Loss=0.1519 AUC=0.9979 | Val Loss=0.3312 AUC=0.9890 BalAcc=0.9040 EER=0.0360 | Gates: RGB=0.24, SRM=0.45, FFT=0.31
+2026-12-10 20:20:10 | INFO | Epoch 16/30 (4.0s) | Train Loss=0.1486 AUC=0.9988 | Val Loss=0.2016 AUC=0.9957 BalAcc=0.9600 EER=0.0300 | Gates: RGB=0.27, SRM=0.43, FFT=0.31
+2026-12-10 20:20:10 | INFO |   -> Saved best checkpoint (auc=0.9957) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:20:14 | INFO | Epoch 17/30 (4.0s) | Train Loss=0.1475 AUC=0.9978 | Val Loss=0.3771 AUC=0.9801 BalAcc=0.9020 EER=0.0400 | Gates: RGB=0.24, SRM=0.46, FFT=0.30
+2026-12-10 20:20:18 | INFO | Epoch 18/30 (4.1s) | Train Loss=0.1386 AUC=0.9994 | Val Loss=0.2331 AUC=0.9930 BalAcc=0.9500 EER=0.0360 | Gates: RGB=0.30, SRM=0.41, FFT=0.29
+2026-12-10 20:20:22 | INFO | Epoch 19/30 (4.1s) | Train Loss=0.1383 AUC=0.9992 | Val Loss=0.1910 AUC=0.9939 BalAcc=0.9640 EER=0.0260 | Gates: RGB=0.28, SRM=0.43, FFT=0.29
+2026-12-10 20:20:26 | INFO | Epoch 20/30 (4.0s) | Train Loss=0.1376 AUC=0.9987 | Val Loss=0.1796 AUC=0.9969 BalAcc=0.9660 EER=0.0340 | Gates: RGB=0.28, SRM=0.42, FFT=0.29
+2026-12-10 20:20:26 | INFO |   -> Saved best checkpoint (auc=0.9969) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:20:30 | INFO | Epoch 21/30 (4.1s) | Train Loss=0.1335 AUC=0.9995 | Val Loss=0.2410 AUC=0.9909 BalAcc=0.9540 EER=0.0440 | Gates: RGB=0.31, SRM=0.40, FFT=0.28
+2026-12-10 20:20:34 | INFO | Epoch 22/30 (4.0s) | Train Loss=0.1362 AUC=0.9988 | Val Loss=0.1710 AUC=0.9978 BalAcc=0.9740 EER=0.0300 | Gates: RGB=0.28, SRM=0.42, FFT=0.30
+2026-12-10 20:20:34 | INFO |   -> Saved best checkpoint (auc=0.9978) to outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt
+2026-12-10 20:20:38 | INFO | Epoch 23/30 (4.1s) | Train Loss=0.1365 AUC=0.9982 | Val Loss=0.1864 AUC=0.9956 BalAcc=0.9740 EER=0.0240 | Gates: RGB=0.28, SRM=0.43, FFT=0.29
+2026-12-10 20:20:42 | INFO | Epoch 24/30 (4.0s) | Train Loss=0.1378 AUC=0.9986 | Val Loss=0.1792 AUC=0.9965 BalAcc=0.9740 EER=0.0260 | Gates: RGB=0.28, SRM=0.42, FFT=0.30
+2026-12-10 20:20:46 | INFO | Epoch 25/30 (4.1s) | Train Loss=0.1349 AUC=0.9991 | Val Loss=0.1868 AUC=0.9969 BalAcc=0.9700 EER=0.0320 | Gates: RGB=0.29, SRM=0.42, FFT=0.29
+2026-12-10 20:20:50 | INFO | Epoch 26/30 (4.1s) | Train Loss=0.1357 AUC=0.9984 | Val Loss=0.1809 AUC=0.9971 BalAcc=0.9720 EER=0.0280 | Gates: RGB=0.29, SRM=0.41, FFT=0.30
+2026-12-10 20:20:54 | INFO | Epoch 27/30 (4.1s) | Train Loss=0.1325 AUC=0.9991 | Val Loss=0.1854 AUC=0.9969 BalAcc=0.9720 EER=0.0280 | Gates: RGB=0.29, SRM=0.41, FFT=0.30
+2026-12-10 20:20:59 | INFO | Epoch 28/30 (4.1s) | Train Loss=0.1302 AUC=0.9999 | Val Loss=0.1786 AUC=0.9970 BalAcc=0.9780 EER=0.0300 | Gates: RGB=0.29, SRM=0.42, FFT=0.30
+2026-12-10 20:21:03 | INFO | Epoch 29/30 (4.0s) | Train Loss=0.1311 AUC=0.9994 | Val Loss=0.1870 AUC=0.9969 BalAcc=0.9680 EER=0.0320 | Gates: RGB=0.29, SRM=0.41, FFT=0.30
+2026-12-10 20:21:07 | INFO | Epoch 30/30 (4.0s) | Train Loss=0.1272 AUC=0.9997 | Val Loss=0.1813 AUC=0.9970 BalAcc=0.9760 EER=0.0280 | Gates: RGB=0.29, SRM=0.42, FFT=0.30
+2026-12-10 20:21:07 | INFO | Early stopping triggered after 8 epochs without improvement.
+2026-12-10 20:21:07 | INFO | Training completed in 2.05 min. Best model: outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt

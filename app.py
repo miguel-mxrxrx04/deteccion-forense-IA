@@ -1,6 +1,9 @@
-import os
+import io
+import inspect
 import sys
+import traceback
 from pathlib import Path
+import yaml
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -10,7 +13,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import gradio as gr
 
-# Añadir raíz del repo al PYTHONPATH para importar src.models
 ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -18,71 +20,129 @@ if str(ROOT_DIR) not in sys.path:
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 CHECKPOINTS = {
-    "Exp. 1 — ForensicFusionNet (GenImage SD v1.4, 64x64 nativo)": "outputs/forensic_fusion/best_model.pt",
-    "Exp. 1 — SRM-Only (Alta transferencia OOD)": "outputs/srm_only/best_model.pt",
-    "Exp. 2A — ForensicFusionNet (CelebA + Pix2Pix cGAN)": "outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt",
-    "Exp. 2B — ForensicFusionNet (CelebA + DDIM Difusión)": "outputs/exp2_B_ddim_forensic_fusion/best_model.pt",
+    "Exp. 1 — ForensicFusionNet (GenImage SD v1.4 · AUC 0.9997)": ("outputs/forensic_fusion/best_model.pt", "forensic_fusion"),
+    "Exp. 1 — SRM-Only (Alta transferencia OOD · Pix2Pix 0.806)": ("outputs/srm_only/best_model.pt", "srm_only"),
+    "Exp. 1 — FFT-Only (Espectral puro · 4-Quad AUC 0.9988)": ("outputs/fft_only/best_model.pt", "fft_only"),
+    "Exp. 2A — ForensicFusionNet (CelebA + Pix2Pix · AUC 0.9963)": ("outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt", "forensic_fusion"),
+    "Exp. 2B — ForensicFusionNet (CelebA + DDIM · AUC 0.9725)": ("outputs/exp2_B_ddim_forensic_fusion/best_model.pt", "forensic_fusion"),
 }
 
 _LOADED_MODELS = {}
+
+
+def load_base_config():
+    cfg_path = ROOT_DIR / "configs" / "config.yaml"
+    if cfg_path.exists():
+        with open(cfg_path, "r", encoding="utf-8") as f:
+            return yaml.safe_load(f)
+    return {"model": {"image_size": 64}}
 
 
 def load_forensic_model(ckpt_label: str):
     if ckpt_label in _LOADED_MODELS:
         return _LOADED_MODELS[ckpt_label]
 
-    ckpt_path = ROOT_DIR / CHECKPOINTS[ckpt_label]
+    rel_path, arch = CHECKPOINTS[ckpt_label]
+    ckpt_path = ROOT_DIR / rel_path
     if not ckpt_path.exists():
-        return None
+        raise FileNotFoundError(f"No existe el checkpoint: {ckpt_path}")
 
     checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
     state_dict = checkpoint.get("model_state_dict", checkpoint)
-    cfg = checkpoint.get("config", {})
 
-    # Inferir arquitectura desde el nombre del checkpoint o configuración
-    if "srm_only" in str(ckpt_path):
-        arch = "srm_only"
-    elif "fft_only" in str(ckpt_path):
-        arch = "fft_only"
-    elif "rgb_only" in str(ckpt_path):
-        arch = "rgb_only"
-    else:
-        arch = cfg.get("model", {}).get("architecture", "forensic_fusion")
+    cfg = load_base_config()
+    if isinstance(checkpoint, dict) and "config" in checkpoint and isinstance(checkpoint["config"], dict):
+        cfg.update(checkpoint["config"])
+    cfg.setdefault("model", {})
+    cfg["model"]["architecture"] = arch
+    cfg["model"]["image_size"] = 64
 
     from src.models.architectures import build_model
-    model_cfg = cfg if "model" in cfg else {"model": {"architecture": arch, "image_size": 64}}
-    model_cfg["model"]["architecture"] = arch
-    model = build_model(model_cfg).to(DEVICE)
-    model.load_state_dict(state_dict, strict=False)
+    model = build_model(cfg).to(DEVICE)
+
+    clean_sd = {
+        k.replace("_orig_mod.", "").replace("module.", ""): v
+        for k, v in state_dict.items()
+    }
+    model.load_state_dict(clean_sd, strict=True)
     model.eval()
     _LOADED_MODELS[ckpt_label] = model
     return model
 
 
-def extract_native_64_patch(pil_img: Image.Image) -> Image.Image:
-    """Extrae un recorte central 64x64 a escala nativa 1:1 sin interpolación."""
+def preprocess_patch_and_fft(patch_64: Image.Image):
+    """Genera los tensores RGB normalizado y FFT 2D idénticos a src/data/dataset.py."""
+    arr = np.asarray(patch_64, dtype=np.float32) / 255.0
+    rgb_raw = torch.from_numpy(arr).permute(2, 0, 1)  # (3, 64, 64) en [0, 1]
+
+    try:
+        from src.data.forensics import IMAGENET_MEAN, IMAGENET_STD
+        mean = torch.tensor(IMAGENET_MEAN, dtype=torch.float32).view(3, 1, 1)
+        std = torch.tensor(IMAGENET_STD, dtype=torch.float32).view(3, 1, 1)
+    except Exception:
+        mean = torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32).view(3, 1, 1)
+        std = torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32).view(3, 1, 1)
+
+    rgb_norm = (rgb_raw - mean) / std
+
+    # Calcular espectro FFT 2D usando la función oficial del repositorio
+    try:
+        from src.data.forensics import compute_fft_log_spectrum
+        fft_tensor = compute_fft_log_spectrum(rgb_raw)
+        if isinstance(fft_tensor, np.ndarray):
+            fft_tensor = torch.from_numpy(fft_tensor).float()
+    except Exception:
+        # Fallback equivalente: ventana de Hann 2D + log(|fftshift(fft2)| + 1e-6) normalizado
+        h, w = rgb_raw.shape[1], rgb_raw.shape[2]
+        hann = torch.outer(torch.hann_window(h), torch.hann_window(w)).unsqueeze(0)
+        centered = (rgb_raw - rgb_raw.mean(dim=(1, 2), keepdim=True)) * hann
+        f2 = torch.fft.fftshift(torch.fft.fft2(centered, norm="ortho"), dim=(-2, -1))
+        mag = torch.log(torch.abs(f2) + 1e-6)
+        fft_tensor = (mag - mag.mean(dim=(1, 2), keepdim=True)) / (mag.std(dim=(1, 2), keepdim=True) + 1e-6)
+
+    return rgb_norm, fft_tensor
+
+
+def apply_jpeg_simulation(pil_img: Image.Image, quality: int) -> Image.Image:
+    if quality >= 100:
+        return pil_img.convert("RGB")
+    buf = io.BytesIO()
+    pil_img.convert("RGB").save(buf, format="JPEG", quality=int(quality))
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
+def extract_patches_64(pil_img: Image.Image, multi_patch: bool):
+    """Extrae parche central 64x64 o 4 cuadrantes nativos 64x64 a escala 1:1 sin interpolación."""
     img = pil_img.convert("RGB")
     w, h = img.size
-    if w < 64 or h < 64:
-        # Padding reflectivo si alguna dimensión es menor de 64 px
+    min_side = 128 if multi_patch else 64
+    if w < min_side or h < min_side:
         arr = np.array(img)
-        pad_h = max(0, 64 - h)
-        pad_w = max(0, 64 - w)
+        pad_h = max(0, min_side - h)
+        pad_w = max(0, min_side - w)
         arr = np.pad(arr, ((0, pad_h), (0, pad_w), (0, 0)), mode="reflect")
         img = Image.fromarray(arr)
         w, h = img.size
 
-    left = (w - 64) // 2
-    top = (h - 64) // 2
-    return img.crop((left, top, left + 64, top + 64))
+    if not multi_patch:
+        left, top = (w - 64) // 2, (h - 64) // 2
+        return [img.crop((left, top, left + 64, top + 64))]
+
+    cx, cy = w // 2, h // 2
+    return [
+        img.crop((cx - 64, cy - 64, cx, cy)),
+        img.crop((cx, cy - 64, cx + 64, cy)),
+        img.crop((cx - 64, cy, cx, cy + 64)),
+        img.crop((cx, cy, cx + 64, cy + 64)),
+    ]
 
 
-def compute_srm_and_fft_figures(patch_64: Image.Image):
-    """Genera visualizaciones forenses del residuo SRM (filtro SQUARE 3x3) y FFT 2D."""
+def render_forensic_panel(patch_64: Image.Image):
+    """Genera el panel visual oscuro con el parche nativo 64x64, residuo SRM y espectro FFT 2D."""
     arr = np.asarray(patch_64, dtype=np.float32) / 255.0
     gray = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
 
-    # Filtro SRM canónico SQUARE 3x3 (q=4) con truncamiento TLU (tau=3.0)
     kernel = np.array([[-1, 2, -1],
                        [ 2,-4,  2],
                        [-1, 2, -1]], dtype=np.float32) / 4.0
@@ -91,143 +151,327 @@ def compute_srm_and_fft_figures(patch_64: Image.Image):
     res = F.conv2d(t_gray, t_kern, padding=1).squeeze().numpy()
     res_tlu = np.clip(res, -3.0, 3.0) / 3.0
 
-    # FFT 2D con ventana de Hann 2D para evitar fugas espectrales
     h, w = gray.shape
     hann = np.outer(np.hanning(h), np.hanning(w))
     centered = (gray - gray.mean()) * hann
     fft2 = np.fft.fftshift(np.fft.fft2(centered))
     mag_log = np.log(np.abs(fft2) + 1e-6)
 
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), dpi=160)
+    plt.rcParams.update({
+        "figure.facecolor": "#0f172a",
+        "axes.facecolor": "#0f172a",
+        "text.color": "#e2e8f0",
+        "axes.labelcolor": "#94a3b8",
+        "xtick.color": "#94a3b8",
+        "ytick.color": "#94a3b8",
+    })
+
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.6), dpi=160)
+    fig.patch.set_facecolor("#0f172a")
+
     axes[0].imshow(patch_64)
-    axes[0].set_title("Parche Nativo 64×64 (1:1)", fontsize=10, fontweight="bold")
+    axes[0].set_title("1. Parche Nativo 64×64 (Escala 1:1)", fontsize=9.5, fontweight="bold", pad=8)
     axes[0].axis("off")
 
     im1 = axes[1].imshow(res_tlu, cmap="RdBu_r", vmin=-1.0, vmax=1.0)
-    axes[1].set_title("Residuo Paso Alto SRM (TLU τ=3)", fontsize=10, fontweight="bold")
+    axes[1].set_title("2. Residuo Paso Alto SRM (TLU τ=3)", fontsize=9.5, fontweight="bold", pad=8)
     axes[1].axis("off")
-    plt.colorbar(im1, ax=axes[1], fraction=0.046, pad=0.04)
+    cb1 = plt.colorbar(im1, ax=axes[1], fraction=0.046, pad=0.04)
+    cb1.outline.set_edgecolor("#334155")
 
-    im2 = axes[2].imshow(mag_log, cmap="inferno")
-    axes[2].set_title("Espectro Log-Magnitud FFT 2D", fontsize=10, fontweight="bold")
+    im2 = axes[2].imshow(mag_log, cmap="magma")
+    axes[2].set_title("3. Espectro Log-Magnitud FFT 2D", fontsize=9.5, fontweight="bold", pad=8)
     axes[2].axis("off")
-    plt.colorbar(im2, ax=axes[2], fraction=0.046, pad=0.04)
+    cb2 = plt.colorbar(im2, ax=axes[2], fraction=0.046, pad=0.04)
+    cb2.outline.set_edgecolor("#334155")
 
-    plt.tight_layout()
+    plt.tight_layout(pad=1.2)
     return fig
 
 
-def analyze_image(input_img: Image.Image, ckpt_label: str, threshold: float):
+def run_forward(model, rgb_batch: torch.Tensor, fft_batch: torch.Tensor):
+    """Llama a model.forward() adaptándose a los argumentos esperados (rgb o rgb + fft)."""
+    sig = inspect.signature(model.forward)
+    params = list(sig.parameters.keys())
+    if "fft" in params or len(params) >= 2:
+        return model(rgb_batch, fft_batch)
+    return model(rgb_batch)
+
+
+def extract_logits_and_gates(out):
+    if isinstance(out, dict):
+        logits = out.get("logits", out.get("logit", out.get("out")))
+        gates = out.get("gates", out.get("gate_weights", out.get("modality_weights")))
+        return logits, gates
+    if isinstance(out, (tuple, list)):
+        logits = out[0]
+        gates = out[1] if len(out) > 1 and torch.is_tensor(out[1]) else None
+        return logits, gates
+    return out, None
+
+
+def build_verdict_html(prob_ai: float, threshold: float, gates, jpeg_q: int, multi_patch: bool, n_patches: int, orig_size):
+    is_ai = prob_ai >= threshold
+    accent = "#ef4444" if is_ai else "#10b981"
+    bg_badge = "rgba(239, 68, 68, 0.14)" if is_ai else "rgba(16, 185, 129, 0.14)"
+    border_badge = "rgba(239, 68, 68, 0.45)" if is_ai else "rgba(16, 185, 129, 0.45)"
+    verdict_title = "SINTÉTICA · GENERADA POR IA" if is_ai else "FOTOGRAFÍA REAL · SENSOR ÓPTICO"
+    verdict_icon = "⚠" if is_ai else "✓"
+
+    jpeg_label = "Sin compresión (PNG nativo)" if jpeg_q >= 100 else f"JPEG Q={jpeg_q}"
+    crop_label = f"Multi-parche ({n_patches}×64×64)" if multi_patch else "Parche central 64×64 (1:1)"
+
+    gates_html = ""
+    if gates is not None and gates.size == 3:
+        g_rgb, g_srm, g_fft = float(gates[0]) * 100, float(gates[1]) * 100, float(gates[2]) * 100
+        gates_html = f"""
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid #1e293b;">
+            <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:8px; letter-spacing:0.04em;">
+                ATENCIÓN DINÁMICA DE RAMAS (GATED ATTENTION FUSION)
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                <div style="background:#0f172a; border:1px solid #1e293b; border-radius:8px; padding:8px 10px;">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:#cbd5e1;">
+                        <span>Espacial RGB</span><strong style="color:#38bdf8;">{g_rgb:.1f}%</strong>
+                    </div>
+                    <div style="height:6px; background:#1e293b; border-radius:4px; margin-top:6px; overflow:hidden;">
+                        <div style="width:{g_rgb:.1f}%; height:100%; background:#38bdf8;"></div>
+                    </div>
+                </div>
+                <div style="background:#0f172a; border:1px solid #1e293b; border-radius:8px; padding:8px 10px;">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:#cbd5e1;">
+                        <span>Residuos SRM</span><strong style="color:#a78bfa;">{g_srm:.1f}%</strong>
+                    </div>
+                    <div style="height:6px; background:#1e293b; border-radius:4px; margin-top:6px; overflow:hidden;">
+                        <div style="width:{g_srm:.1f}%; height:100%; background:#a78bfa;"></div>
+                    </div>
+                </div>
+                <div style="background:#0f172a; border:1px solid #1e293b; border-radius:8px; padding:8px 10px;">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:#cbd5e1;">
+                        <span>Espectro FFT</span><strong style="color:#f59e0b;">{g_fft:.1f}%</strong>
+                    </div>
+                    <div style="height:6px; background:#1e293b; border-radius:4px; margin-top:6px; overflow:hidden;">
+                        <div style="width:{g_fft:.1f}%; height:100%; background:#f59e0b;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        """
+    else:
+        gates_html = """
+        <div style="margin-top:12px; font-size:12px; color:#64748b;">
+            Modelo unimodal seleccionado (las compuertas RGB / SRM / FFT se muestran al elegir <strong>ForensicFusionNet</strong>).
+        </div>
+        """
+
+    return f"""
+    <div style="background:#111827; border:1px solid #1e293b; border-radius:12px; padding:16px 18px; font-family:Inter,system-ui,sans-serif;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <div style="display:inline-flex; align-items:center; gap:8px; background:{bg_badge}; border:1px solid {border_badge}; color:{accent}; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px; letter-spacing:0.03em;">
+                <span>{verdict_icon}</span><span>{verdict_title}</span>
+            </div>
+            <div style="font-size:13px; color:#94a3b8;">
+                Probabilidad IA: <strong style="color:#f8fafc; font-size:16px;">{prob_ai*100:.2f}%</strong>
+                <span style="margin-left:8px; color:#64748b;">(Umbral τ = {threshold:.2f})</span>
+            </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:12px; color:#94a3b8;">
+            <span>Entrada original: <strong style="color:#e2e8f0;">{orig_size[0]}×{orig_size[1]} px</strong></span>
+            <span>Análisis: <strong style="color:#e2e8f0;">{crop_label}</strong></span>
+            <span>Canal: <strong style="color:#e2e8f0;">{jpeg_label}</strong></span>
+        </div>
+        {gates_html}
+    </div>
+    """
+
+
+def analyze_image(input_img: Image.Image, ckpt_label: str, threshold: float, jpeg_q: int, multi_patch: bool):
     if input_img is None:
-        return None, "Sube una imagen o selecciona un ejemplo.", None
+        empty_html = """
+        <div style="background:#111827; border:1px dashed #334155; border-radius:12px; padding:22px; text-align:center; color:#94a3b8;">
+            Carga una imagen o haz clic en cualquiera de los casos de demostración inferiores.
+        </div>
+        """
+        return empty_html, None
 
-    patch_64 = extract_native_64_patch(input_img)
-    fig_forensic = compute_srm_and_fft_figures(patch_64)
+    fig_forensic = None
+    try:
+        orig_size = input_img.size
+        degraded_img = apply_jpeg_simulation(input_img, jpeg_q)
+        use_multi = bool(multi_patch) and (orig_size[0] >= 128 and orig_size[1] >= 128)
+        patches = extract_patches_64(degraded_img, multi_patch=use_multi)
+        fig_forensic = render_forensic_panel(patches[0])
 
-    model = load_forensic_model(ckpt_label)
-    if model is None:
-        return (
-            {"Error": 1.0},
-            f"⚠️ Checkpoint no encontrado localmente en `{CHECKPOINTS[ckpt_label]}`.\n"
-            "Puedes seguir inspeccionando el residuo SRM y el espectro FFT 2D a la derecha.",
-            fig_forensic,
+        model = load_forensic_model(ckpt_label)
+        processed = [preprocess_patch_and_fft(p) for p in patches]
+        rgb_batch = torch.stack([item[0] for item in processed]).to(DEVICE)
+        fft_batch = torch.stack([item[1] for item in processed]).to(DEVICE)
+
+        with torch.no_grad():
+            out = run_forward(model, rgb_batch, fft_batch)
+            logits, gates = extract_logits_and_gates(out)
+            prob_ai = float(torch.sigmoid(logits).mean().item())
+            gates_np = gates.mean(dim=0).detach().cpu().numpy() if gates is not None else None
+
+        verdict_html = build_verdict_html(
+            prob_ai=prob_ai,
+            threshold=threshold,
+            gates=gates_np,
+            jpeg_q=jpeg_q,
+            multi_patch=use_multi,
+            n_patches=len(patches),
+            orig_size=orig_size,
         )
+        return verdict_html, fig_forensic
 
-    # Normalización estándar ImageNet/tensor [0,1] usada en el pipeline
-    arr = np.asarray(patch_64, dtype=np.float32) / 255.0
-    tensor = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).to(DEVICE)
-
-    with torch.no_grad():
-        out = model(tensor)
-        if isinstance(out, dict):
-            logit = out["logits"]
-            gates = out.get("gates", None)
-        elif isinstance(out, tuple):
-            logit, gates = out[0], out[1] if len(out) > 1 else None
-        else:
-            logit, gates = out, None
-
-        prob_ai = float(torch.sigmoid(logit).squeeze().item())
-
-    prob_real = 1.0 - prob_ai
-    verdict = "🚨 GENERADA POR IA (Sintética)" if prob_ai >= threshold else "✅ FOTOGRAFÍA REAL (Natural)"
-
-    diag_lines = [
-        f"### Veredicto: {verdict}",
-        f"- **Probabilidad Sintética ($P_{{IA}}$):** `{prob_ai:.4f}` (umbral activo $\\tau = {threshold:.2f}$)",
-        f"- **Resolución analizada:** Parche central nativo `64×64` px (escala 1:1 sin interpolación)",
-    ]
-
-    if gates is not None:
-        g = gates.squeeze().detach().cpu().numpy()
-        if g.size == 3:
-            diag_lines.append(
-                f"- **Compuertas Dinámicas (`GatedAttentionFusion`):** "
-                f"RGB = `{g[0]*100:.1f}%` | SRM = `{g[1]*100:.1f}%` | FFT = `{g[2]*100:.1f}%`"
-            )
-
-    scores = {"Sintética (IA)": prob_ai, "Real (Natural)": prob_real}
-    return scores, "\n".join(diag_lines), fig_forensic
+    except Exception as exc:
+        tb = traceback.format_exc()
+        print(tb, file=sys.stderr)
+        err_html = f"""
+        <div style="background:#111827; border:1px solid #ef4444; border-radius:12px; padding:16px; color:#fca5a5; font-size:13px;">
+            <strong>Error al ejecutar el modelo:</strong> <code>{type(exc).__name__}: {exc}</code>
+        </div>
+        """
+        return err_html, fig_forensic
 
 
-def collect_examples():
-    candidates = [
-        "data/cross_generator_p2/real_celeba",
-        "data/cross_generator_p2/fake_pix2pix",
-        "data/cross_generator_p2/fake_diffusion",
-        "data/genimage_sd14_stratified/test/real",
-        "data/genimage_sd14_stratified/test/ai",
+def collect_curated_examples():
+    specs = [
+        ("data/genimage_sd14_stratified/test/ai", list(CHECKPOINTS.keys())[0], 0.50, 100),
+        ("data/genimage_sd14_stratified/test/real", list(CHECKPOINTS.keys())[0], 0.50, 100),
+        ("data/cross_generator_p2/real_celeba", list(CHECKPOINTS.keys())[1], 0.50, 100),
+        ("data/cross_generator_p2/fake_pix2pix", list(CHECKPOINTS.keys())[1], 0.50, 100),
+        ("data/cross_generator_p2/fake_diffusion", list(CHECKPOINTS.keys())[1], 0.20, 100),
+        ("data/exp2/exp2_datos/exp2_pix2pix/test/ai", list(CHECKPOINTS.keys())[3], 0.50, 100),
     ]
     examples = []
-    for folder in candidates:
+    for folder, ckpt, thr, jq in specs:
         p = ROOT_DIR / folder
         if p.exists():
             imgs = sorted(list(p.glob("*.png")) + list(p.glob("*.jpg")))
             if imgs:
-                examples.append([str(imgs[0]), list(CHECKPOINTS.keys())[0], 0.50])
+                examples.append([str(imgs[0]), ckpt, thr, jq])
     return examples
 
 
-with gr.Blocks(theme=gr.themes.Soft(), title="Detector Forense de Imágenes IA — UPM") as demo:
-    gr.Markdown(
-        "# 🔍 Detector Forense Multimodal de Imágenes Generadas por IA\n"
-        "**Métodos Generativos (ETSISI — UPM)** · Arquitectura híbrida entrenada desde cero "
-        "(`RGB + 30 filtros SRM + FFT 2D/Azimutal`) sobre parches nativos $64\\times 64$ sin interpolación."
-    )
+CUSTOM_CSS = """
+.gradio-container {
+    max-width: 1280px !important;
+    margin: 0 auto !important;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+#hero-banner {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+}
+#hero-banner h1 {
+    margin: 0 0 6px 0;
+    font-size: 21px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+#hero-banner p {
+    margin: 0;
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+.pill-tag {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #38bdf8;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-right: 6px;
+    margin-top: 8px;
+}
+"""
 
-    with gr.Row():
-        with gr.Column(scale=1):
-            in_image = gr.Image(type="pil", label="Imagen de entrada (cualquier resolución)")
+theme = gr.themes.Base(
+    primary_hue="sky",
+    neutral_hue="slate",
+).set(
+    body_background_fill="#0b1120",
+    body_text_color="#e2e8f0",
+    block_background_fill="#111827",
+    block_border_color="#1e293b",
+    block_label_text_color="#cbd5e1",
+    input_background_fill="#0f172a",
+)
+
+with gr.Blocks(title="Detector Forense IA · ETSISI-UPM") as demo:
+    gr.HTML("""
+    <div id="hero-banner">
+        <h1>Detector Forense Multimodal de Imágenes Generadas por IA</h1>
+        <p>
+            Proyecto Final · Métodos Generativos (ETSISI — Universidad Politécnica de Madrid) ·
+            Arquitectura entrenada 100% desde cero sobre parches nativos 64×64 sin interpolación.
+        </p>
+        <div>
+            <span class="pill-tag">RGB Stem stride=1</span>
+            <span class="pill-tag">30 Filtros Paso Alto SRM + TLU</span>
+            <span class="pill-tag">FFT 2D + Perfil Radial 1D</span>
+            <span class="pill-tag">Gated Attention Fusion</span>
+        </div>
+    </div>
+    """)
+
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=5):
+            in_image = gr.Image(
+                type="pil",
+                label="Imagen de entrada (cualquier resolución)",
+                height=250,
+            )
             in_model = gr.Dropdown(
                 choices=list(CHECKPOINTS.keys()),
                 value=list(CHECKPOINTS.keys())[0],
-                label="Checkpoint del detector",
+                label="Modelo / Checkpoint Forense",
             )
-            in_thresh = gr.Slider(
-                minimum=0.05, maximum=0.95, value=0.50, step=0.01,
-                label="Umbral de decisión τ (ajustar ~0.20 para OOD en difusión pura)"
+            with gr.Row():
+                in_thresh = gr.Slider(
+                    minimum=0.05, maximum=0.95, value=0.50, step=0.01,
+                    label="Umbral τ (0.50 estándar · 0.20 OOD DDIM)",
+                )
+                in_jpeg = gr.Slider(
+                    minimum=50, maximum=100, value=100, step=5,
+                    label="Calidad JPEG (100 = sin pérdida)",
+                )
+            in_multi = gr.Checkbox(
+                value=True,
+                label="Modo Multi-Parche automático (4 cuadrantes 64×64 si la imagen ≥ 128 px)",
             )
-            btn_run = gr.Button("Analizar Huella Forense", variant="primary")
+            btn_run = gr.Button("Analizar Huella Forense", variant="primary", size="lg")
 
-        with gr.Column(scale=2):
-            out_label = gr.Label(num_top_classes=2, label="Distribución de Probabilidad")
-            out_md = gr.Markdown("Sube una imagen y pulsa **Analizar Huella Forense**.")
-            out_plot = gr.Plot(label="Evidencia Física: Espacio Nativo, Residuo SRM y Espectro FFT 2D")
+        with gr.Column(scale=7):
+            out_verdict = gr.HTML(
+                value="""
+                <div style="background:#111827; border:1px dashed #334155; border-radius:12px; padding:22px; text-align:center; color:#94a3b8;">
+                    Carga una imagen o haz clic en cualquiera de los casos de demostración inferiores.
+                </div>
+                """
+            )
+            out_plot = gr.Plot(label="Inspección Física: Espacio Nativo, Residuo SRM y Espectro FFT 2D")
 
-    ex = collect_examples()
-    if ex:
+    examples = collect_curated_examples()
+    if examples:
         gr.Examples(
-            examples=ex,
-            inputs=[in_image, in_model, in_thresh],
-            label="Muestras rápidas del repositorio (Práctica 2 y GenImage)",
+            examples=examples,
+            inputs=[in_image, in_model, in_thresh, in_jpeg],
+            label="Casos de demostración (clic para rellenar, después pulsa Analizar Huella Forense)",
         )
 
     btn_run.click(
         fn=analyze_image,
-        inputs=[in_image, in_model, in_thresh],
-        outputs=[out_label, out_md, out_plot],
+        inputs=[in_image, in_model, in_thresh, in_jpeg, in_multi],
+        outputs=[out_verdict, out_plot],
     )
 
 if __name__ == "__main__":
-    # Expone la aplicación en el puerto estándar 7860
-    demo.launch(server_name="0.0.0.0", server_port=7860, share=False)
+    demo.launch(server_name="0.0.0.0", server_port=7860, share=False, theme=theme, css=CUSTOM_CSS)

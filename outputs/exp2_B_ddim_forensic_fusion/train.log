@@ -39,3 +39,31 @@
 2026-12-09 15:11:32 | INFO | Epoch 27/30 (9.4s) | Train Loss=0.1722 AUC=0.9961 | Val Loss=0.3329 AUC=0.9709 BalAcc=0.9060 EER=0.0980 | Gates: RGB=0.20, SRM=0.64, FFT=0.16
 2026-12-09 15:11:32 | INFO | Early stopping triggered after 8 epochs without improvement.
 2026-12-09 15:11:33 | INFO | Training completed in 4.29 min. Best model: outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:11 | INFO | Experiment: exp2_B_ddim_forensic_fusion | Arch: forensic_fusion (from scratch, seed=42) | Device: cuda | AMP: True
+2026-12-10 20:21:11 | INFO | Dataset sizes -> train: 4000 {'real': 2000, 'ai': 2000} | val: 500 {'real': 250, 'ai': 250} | test: 1500 {'real': 750, 'ai': 750}
+2026-12-10 20:21:11 | INFO | Model parameters -> total: 7,879,694 | trainable: 7,877,444 | frozen (30-SRM bank): 2,250
+2026-12-10 20:21:16 | INFO | Epoch 01/30 (4.9s) | Train Loss=0.6640 AUC=0.6637 | Val Loss=0.6309 AUC=0.7497 BalAcc=0.6640 EER=0.3300 | Gates: RGB=0.47, SRM=0.29, FFT=0.23
+2026-12-10 20:21:16 | INFO |   -> Saved best checkpoint (auc=0.7497) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:20 | INFO | Epoch 02/30 (4.1s) | Train Loss=0.5676 AUC=0.7952 | Val Loss=0.4769 AUC=0.8826 BalAcc=0.8100 EER=0.1920 | Gates: RGB=0.27, SRM=0.52, FFT=0.21
+2026-12-10 20:21:20 | INFO |   -> Saved best checkpoint (auc=0.8826) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:25 | INFO | Epoch 03/30 (4.1s) | Train Loss=0.4408 AUC=0.8961 | Val Loss=0.5634 AUC=0.9365 BalAcc=0.7780 EER=0.1340 | Gates: RGB=0.15, SRM=0.55, FFT=0.30
+2026-12-10 20:21:25 | INFO |   -> Saved best checkpoint (auc=0.9365) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:29 | INFO | Epoch 04/30 (4.1s) | Train Loss=0.3731 AUC=0.9342 | Val Loss=0.5024 AUC=0.9405 BalAcc=0.8100 EER=0.1440 | Gates: RGB=0.30, SRM=0.43, FFT=0.27
+2026-12-10 20:21:29 | INFO |   -> Saved best checkpoint (auc=0.9405) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:33 | INFO | Epoch 05/30 (4.1s) | Train Loss=0.3095 AUC=0.9606 | Val Loss=0.5541 AUC=0.9516 BalAcc=0.8000 EER=0.0980 | Gates: RGB=0.13, SRM=0.65, FFT=0.22
+2026-12-10 20:21:33 | INFO |   -> Saved best checkpoint (auc=0.9516) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:37 | INFO | Epoch 06/30 (4.1s) | Train Loss=0.2945 AUC=0.9656 | Val Loss=0.7279 AUC=0.8652 BalAcc=0.6860 EER=0.2260 | Gates: RGB=0.27, SRM=0.49, FFT=0.24
+2026-12-10 20:21:41 | INFO | Epoch 07/30 (4.1s) | Train Loss=0.2819 AUC=0.9704 | Val Loss=0.4575 AUC=0.9614 BalAcc=0.8380 EER=0.0880 | Gates: RGB=0.08, SRM=0.76, FFT=0.16
+2026-12-10 20:21:41 | INFO |   -> Saved best checkpoint (auc=0.9614) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:45 | INFO | Epoch 08/30 (4.1s) | Train Loss=0.2532 AUC=0.9795 | Val Loss=0.3004 AUC=0.9681 BalAcc=0.9100 EER=0.0840 | Gates: RGB=0.15, SRM=0.63, FFT=0.21
+2026-12-10 20:21:45 | INFO |   -> Saved best checkpoint (auc=0.9681) to outputs/exp2_B_ddim_forensic_fusion/best_model.pt
+2026-12-10 20:21:49 | INFO | Epoch 09/30 (4.1s) | Train Loss=0.2369 AUC=0.9835 | Val Loss=0.4091 AUC=0.9630 BalAcc=0.8800 EER=0.0980 | Gates: RGB=0.17, SRM=0.63, FFT=0.20
+2026-12-10 20:21:53 | INFO | Epoch 10/30 (4.1s) | Train Loss=0.2388 AUC=0.9836 | Val Loss=0.9968 AUC=0.9509 BalAcc=0.6700 EER=0.1020 | Gates: RGB=0.07, SRM=0.76, FFT=0.17
+2026-12-10 20:21:57 | INFO | Epoch 11/30 (4.1s) | Train Loss=0.2261 AUC=0.9865 | Val Loss=0.6490 AUC=0.9555 BalAcc=0.7460 EER=0.1040 | Gates: RGB=0.11, SRM=0.68, FFT=0.21
+2026-12-10 20:22:02 | INFO | Epoch 12/30 (4.1s) | Train Loss=0.2160 AUC=0.9882 | Val Loss=0.4217 AUC=0.9580 BalAcc=0.8740 EER=0.1020 | Gates: RGB=0.23, SRM=0.52, FFT=0.25
+2026-12-10 20:22:06 | INFO | Epoch 13/30 (4.1s) | Train Loss=0.2140 AUC=0.9884 | Val Loss=0.8338 AUC=0.9580 BalAcc=0.7060 EER=0.0980 | Gates: RGB=0.08, SRM=0.75, FFT=0.16
+2026-12-10 20:22:10 | INFO | Epoch 14/30 (4.1s) | Train Loss=0.1993 AUC=0.9921 | Val Loss=0.4076 AUC=0.9639 BalAcc=0.8700 EER=0.0920 | Gates: RGB=0.10, SRM=0.69, FFT=0.21
+2026-12-10 20:22:14 | INFO | Epoch 15/30 (4.1s) | Train Loss=0.1982 AUC=0.9923 | Val Loss=0.3546 AUC=0.9646 BalAcc=0.9040 EER=0.0920 | Gates: RGB=0.15, SRM=0.66, FFT=0.19
+2026-12-10 20:22:18 | INFO | Epoch 16/30 (4.1s) | Train Loss=0.1884 AUC=0.9929 | Val Loss=0.3976 AUC=0.9554 BalAcc=0.8720 EER=0.1020 | Gates: RGB=0.20, SRM=0.60, FFT=0.20
+2026-12-10 20:22:18 | INFO | Early stopping triggered after 8 epochs without improvement.
+2026-12-10 20:22:18 | INFO | Training completed in 1.11 min. Best model: outputs/exp2_B_ddim_forensic_fusion/best_model.pt
