@@ -9,7 +9,7 @@ Proyecto Final de **Métodos Generativos** (ETSISI — Universidad Politécnica 
 
 Entrenamos **100 % desde cero** (`seed=42`, sin *backbones* preentrenados) un detector forense multimodal que estima la probabilidad de que una imagen haya sido sintetizada por un modelo generativo (**GAN** o **Difusión**) frente a una fotografía real, armonizando todo el pipeline a **parches nativos 1:1 de $64\times 64$ píxeles sin interpolación** para evaluar sin sesgos de remuestreo tanto el benchmark **GenImage (Stable Diffusion v1.4)** como nuestros propios generadores entrenados desde cero en la **Práctica 2** (cGAN SPADE-Pix2Pix y Difusión DDIM *v-prediction* sobre CelebAMask-HQ).
 
-El estudio responde experimentalmente a tres preguntas científicas:
+El estudio responde experimentalmente a cuatro preguntas científicas:
 
 1. **¿Qué dominio físico aporta mayor evidencia forense?** Comparamos mediante un estudio de ablación controlado píxeles espaciales (`rgb_only`), residuos de ruido paso alto con 30 filtros SRM (`srm_only`), análisis frecuencial 2D + perfil azimutal 1D (`fft_only`) y nuestra fusión adaptativa por compuertas (`forensic_fusion`).
 2. **¿Cómo responde cada rama ante degradaciones post-procesado?** Evaluamos compresión **JPEG ($Q=90, 75, 50$)**, **reescalado ($0,5\times \to 1,0\times$)** y desenfoque gaussiano, analizando cómo las compuertas de atención reequilibran dinámicamente las ramas cuando desaparecen las altas frecuencias.
