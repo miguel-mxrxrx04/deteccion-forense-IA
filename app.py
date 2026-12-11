@@ -1,5 +1,4 @@
 import io
-import inspect
 import sys
 import traceback
 from pathlib import Path
@@ -100,7 +99,7 @@ def preprocess_patch_and_fft(patch_64: Image.Image):
         mag = torch.log(torch.abs(f2) + 1e-6)
         fft_tensor = (mag - mag.mean(dim=(1, 2), keepdim=True)) / (mag.std(dim=(1, 2), keepdim=True) + 1e-6)
 
-    return rgb_norm, fft_tensor
+    return rgb_norm, fft_tensor, rgb_raw
 
 
 def apply_jpeg_simulation(pil_img: Image.Image, quality: int) -> Image.Image:
@@ -189,13 +188,13 @@ def render_forensic_panel(patch_64: Image.Image):
     return fig
 
 
-def run_forward(model, rgb_batch: torch.Tensor, fft_batch: torch.Tensor):
-    """Llama a model.forward() adaptándose a los argumentos esperados (rgb o rgb + fft)."""
-    sig = inspect.signature(model.forward)
-    params = list(sig.parameters.keys())
-    if "fft" in params or len(params) >= 2:
-        return model(rgb_batch, fft_batch)
-    return model(rgb_batch)
+def run_forward(model, rgb_batch: torch.Tensor, fft_batch: torch.Tensor, raw_batch: torch.Tensor):
+    """Llama a model.forward() igual que src/train.py y src/evaluate.py.
+
+    La rama SRM usa `raw` (píxeles en [0, 1] sin normalizar); si no se le pasa,
+    recurre a sigmoid(rgb), que no es la entrada con la que se entrenó.
+    """
+    return model(rgb=rgb_batch, fft=fft_batch, raw=raw_batch)
 
 
 def extract_logits_and_gates(out):
@@ -306,9 +305,10 @@ def analyze_image(input_img: Image.Image, ckpt_label: str, threshold: float, jpe
         processed = [preprocess_patch_and_fft(p) for p in patches]
         rgb_batch = torch.stack([item[0] for item in processed]).to(DEVICE)
         fft_batch = torch.stack([item[1] for item in processed]).to(DEVICE)
+        raw_batch = torch.stack([item[2] for item in processed]).to(DEVICE)
 
         with torch.no_grad():
-            out = run_forward(model, rgb_batch, fft_batch)
+            out = run_forward(model, rgb_batch, fft_batch, raw_batch)
             logits, gates = extract_logits_and_gates(out)
             prob_ai = float(torch.sigmoid(logits).mean().item())
             gates_np = gates.mean(dim=0).detach().cpu().numpy() if gates is not None else None
