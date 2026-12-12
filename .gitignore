@@ -12,12 +12,27 @@ data/genimage_sd14_stratified/
 *.tar.gz
 *.parquet
 
-# Checkpoints pesados (mantener solo figuras PNG/PDF y métricas JSON/CSV en outputs/)
+# Checkpoints pesados (ignorar todos excepto los best_model.pt necesarios para app.py)
 outputs/**/*.pt
 outputs/**/*.pth
 outputs/**/*.h5
 outputs/**/*.ckpt
+!outputs/**/best_model.pt
 !outputs/**/*.png
 !outputs/**/*.pdf
 !outputs/**/*.json
 !outputs/**/*.csv
+
+# Archivos temporales de compilación LaTeX (mantiene .tex, .bib y .pdf finales)
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.vrb
+*.bbl
+*.blg
+*.synctex.gz
+*.fls
+*.fdb_latexmk
