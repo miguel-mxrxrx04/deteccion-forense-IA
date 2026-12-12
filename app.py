@@ -403,7 +403,6 @@ def collect_curated_examples():
         ("demo_samples", AUTO_LABEL, 0.50, 100),
         ("data/genimage_sd14_stratified/test/ai", AUTO_LABEL, 0.50, 100),
         ("data/genimage_sd14_stratified/test/real", AUTO_LABEL, 0.50, 100),
-        ("data/cross_generator_p2/real_celeba", AUTO_LABEL, 0.50, 100),
         ("data/cross_generator_p2/fake_pix2pix", AUTO_LABEL, 0.50, 100),
         ("data/cross_generator_p2/fake_diffusion", AUTO_LABEL, 0.50, 100),
         ("data/exp2/exp2_datos/exp2_pix2pix/test/ai", AUTO_LABEL, 0.50, 100),
@@ -413,8 +412,9 @@ def collect_curated_examples():
         p = ROOT_DIR / folder
         if p.exists():
             imgs = sorted(list(p.glob("*.png")) + list(p.glob("*.jpg")))
-            if imgs:
-                examples.append([str(imgs[0]), ckpt, thr, jq])
+            # demo_samples: todas las imágenes; en el resto de carpetas, solo la primera
+            for img_path in (imgs if folder == "demo_samples" else imgs[:1]):
+                examples.append([str(img_path), ckpt, thr, jq])
     return examples
 
 
