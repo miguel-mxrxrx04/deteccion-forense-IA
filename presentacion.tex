@@ -1,0 +1,565 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{helvet}
+\usepackage{courier}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+% ==============================================================================
+% Paleta sobria, cálida y editorial
+% ==============================================================================
+\definecolor{cIvory}{HTML}{FAF8F5}      % Fondo contenido (#FAF8F5)
+\definecolor{cSlate}{HTML}{1E2321}      % Portada y cierre (#1E2321)
+\definecolor{cSlateCard}{HTML}{282F2C}  % Tarjeta oscura
+\definecolor{cSlateLine}{HTML}{3A433F}  % Borde sobre pizarra
+\definecolor{cCharcoal}{HTML}{222629}   % Tinta principal (#222629)
+\definecolor{cGray}{HTML}{525860}       % Tinta secundaria (#525860)
+\definecolor{cMutedCream}{HTML}{C8C6C0} % Secundario sobre pizarra
+\definecolor{cTerra}{HTML}{B85042}      % Acento terracota (#B85042)
+\definecolor{cPetrol}{HTML}{2B5B6C}     % Acento azul petróleo (#2B5B6C)
+\definecolor{cCard}{HTML}{F2EEE7}       % Tarjeta marfil cálido
+\definecolor{cCardAlt}{HTML}{ECF1F2}    % Tarjeta petróleo suave
+\definecolor{cCardTerra}{HTML}{F6ECEA}  % Tarjeta terracota suave
+\definecolor{cBorder}{HTML}{DCD6CC}     % Línea editorial
+
+% Configuración global de Beamer
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=6mm, text margin right=6mm}
+\setbeamercolor{background canvas}{bg=cIvory}
+\setbeamercolor{normal text}{fg=cCharcoal}
+\setbeamercolor{frametitle}{fg=cCharcoal}
+
+\newcommand{\sectiontag}{}
+\newcommand{\settag}[1]{\renewcommand{\sectiontag}{#1}}
+
+% Cabecera editorial limpia
+\setbeamertemplate{frametitle}{%
+  \vspace{2.2mm}%
+  {\scriptsize\bfseries\color{cTerra}\MakeUppercase{\sectiontag}}\\[-0.3mm]%
+  {\Large\bfseries\insertframetitle}\\[-1.3mm]%
+  {\color{cBorder}\rule{\textwidth}{0.5pt}}%
+  \vspace{-1.4mm}%
+}
+
+% Pie de página discreto con numeración k / 11
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=4.8mm,dp=1.6mm,leftskip=6mm,rightskip=6mm]{foot}%
+      {\scriptsize\color{cGray}Métodos Generativos $\cdot$ ETSISI - UPM\hspace{1.5mm}|\hspace{1.5mm}Detección Forense de Imágenes IA}%
+      \hfill%
+      {\scriptsize\bfseries\color{cGray}\insertframenumber\ / \inserttotalframenumber}%
+    \end{beamercolorbox}%
+  }%
+}
+
+% Tarjeta con barra lateral izquierda
+\newcommand{\forensiccard}[5]{%
+  \begin{tikzpicture}
+    \node[
+      inner sep=2.1mm,
+      text width=\dimexpr#1-4.8mm\relax,
+      fill=#2,
+      draw=cBorder,
+      line width=0.4pt,
+      rounded corners=1.6pt,
+      align=left
+    ] (box) {{\footnotesize\bfseries\color{#3}#4}\\[0.7mm]{\scriptsize\color{cCharcoal}#5}};
+    \fill[#3] (box.north west) rectangle ([xshift=1.1mm]box.south west);
+  \end{tikzpicture}%
+}
+
+\newcommand{\sqbullet}[1]{{\color{#1}\rule[0.2ex]{0.9ex}{0.9ex}}\hspace{1.2mm}}
+\newcommand{\bestval}[1]{{\bfseries\color{cTerra}#1}}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: PORTADA OSCURA LIMPIA (#1E2321)
+% ==============================================================================
+{
+\setbeamercolor{background canvas}{bg=cSlate}
+\begin{frame}[plain]
+  \vspace{13mm}
+  \hspace{4mm}%
+  \begin{tikzpicture}
+    \fill[cTerra] (0,0) rectangle (1.4mm,54mm);
+    \node[anchor=north west, inner sep=0pt, text width=134mm] at (6mm,54mm) {
+      {\footnotesize\bfseries\color{cTerra}MÉTODOS GENERATIVOS\hspace{2.2mm}$\cdot$\hspace{2.2mm}PROYECTO FINAL}\\[4.2mm]
+      {\huge\bfseries\color{cIvory}Detección Forense Multimodal de\\[1.6mm]Imágenes Generadas por IA}\\[4.0mm]
+      {\large\color{cMutedCream}Análisis espacial, de ruido residual y espectral sobre parches nativos $64\times64$}\\[6.0mm]
+      {\color{cSlateLine}\rule{130mm}{0.5pt}}\\[4.0mm]
+      {\normalsize\bfseries\color{cIvory}Miguel Ángel Morera Hernández\hspace{3.2mm}$\cdot$\hspace{3.2mm}Pablo Moreno\hspace{3.2mm}$\cdot$\hspace{3.2mm}Xia Rui Dong}\\[2.2mm]
+      {\footnotesize\color{cMutedCream}Escuela Técnica Superior de Ingeniería de Sistemas Informáticos (ETSISI) — Universidad Politécnica de Madrid}
+    };
+  \end{tikzpicture}
+\end{frame}
+}
+
+% ==============================================================================
+% SLIDE 2: 1. PROBLEMÁTICA Y MOTIVACIÓN
+% ==============================================================================
+\settag{1 $\cdot$ Problemática y Motivación}
+\begin{frame}{De la apariencia visual a la huella física del píxel}
+  \vspace{1.2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCard, draw=cBorder, rounded corners=1.8pt, inner sep=3.0mm, text width=\dimexpr\linewidth-6.4mm\relax, minimum height=41mm] (cL) {
+          {\small\bfseries\color{cTerra}¿Qué falla hoy al detectar IA?}\\[2.4mm]
+          {\scriptsize
+          \sqbullet{cTerra}\textbf{Fin de fallos visuales obvios:} difusión y GANs actuales ya no fallan en anatomía ni iluminación.\\[2.2mm]
+          \sqbullet{cTerra}\textbf{Caída al cambiar de dominio:} un detector semántico memoriza escenas y cae al azar en caras nuevas.\\[2.2mm]
+          \sqbullet{cTerra}\textbf{Brecha de resolución:} GenImage ($256\text{--}512$ px) frente a nuestra Práctica 2 ($64\times64$ px).}
+        };
+        \fill[cTerra] (cL.north west) rectangle ([yshift=-1.0mm]cL.north east);
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCardAlt, draw=cBorder, rounded corners=1.8pt, inner sep=3.0mm, text width=\dimexpr\linewidth-6.4mm\relax, minimum height=41mm] (cR) {
+          {\small\bfseries\color{cPetrol}Motivación: física de la señal desde cero}\\[2.4mm]
+          {\scriptsize
+          \sqbullet{cPetrol}\textbf{Cambio de pregunta:} no miramos qué objeto aparece, sino qué proceso matemático creó el píxel.\\[2.2mm]
+          \sqbullet{cPetrol}\textbf{100\,\% desde cero (\texttt{pretrained: false}):} evitamos sesgos semánticos de ImageNet y submuestreo inicial.\\[2.2mm]
+          \sqbullet{cPetrol}\textbf{Ablación controlada (\texttt{seed=42}):} aislamos la aportación real de espacio RGB, ruido SRM y frecuencia FFT.}
+        };
+        \fill[cPetrol] (cR.north west) rectangle ([yshift=-1.0mm]cR.north east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{2.6mm}
+  \begin{tikzpicture}
+    \node[fill=white, draw=cBorder, rounded corners=1.8pt, inner sep=2.5mm, text width=\dimexpr\textwidth-5.4mm\relax] {
+      {\tiny\bfseries\color{cTerra}ARMONIZACIÓN EXPERIMENTAL}\\[0.8mm]
+      {\scriptsize\bfseries\color{cCharcoal}GenImage SD v1.4 ($256\text{--}512$ px) \quad+\quad Práctica 2 cGAN \texttt{Pix2Pix} y Difusión DDIM ($64\times64$ px) \quad$\longrightarrow$\quad Evaluación 1:1 en parches nativos $64\times64$ sin \texttt{Resize}}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: 1. ESTADO DEL ARTE Y POSICIONAMIENTO
+% ==============================================================================
+\settag{1 $\cdot$ Estado del Arte y Posicionamiento}
+\begin{frame}{De los residuos de estegoanálisis a la detección de modelos de difusión}
+  \vspace{0.2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.318\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCard, draw=cBorder, rounded corners=1.8pt, inner sep=2.1mm, text width=\dimexpr\linewidth-4.6mm\relax, minimum height=26mm] (soa1) {
+          {\scriptsize\bfseries\color{cPetrol}Fridrich \& Kodovský (2012)}\\[0.4mm]
+          {\tiny\bfseries\color{cGray}IEEE TIFS $\cdot$ Spatial Rich Models}\\[1.1mm]
+          {\scriptsize\color{cCharcoal}30 filtros paso alto de suma nula ($\sum K = 0$) con truncamiento TLU para borrar el contenido semántico y aislar micro-ruido entre píxeles vecinos.}
+        };
+        \fill[cPetrol] (soa1.north west) rectangle ([yshift=-0.9mm]soa1.north east);
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.318\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCard, draw=cBorder, rounded corners=1.8pt, inner sep=2.1mm, text width=\dimexpr\linewidth-4.6mm\relax, minimum height=26mm] (soa2) {
+          {\scriptsize\bfseries\color{cPetrol}Durall et al.\ (CVPR 2020)}\\[0.4mm]
+          {\tiny\bfseries\color{cGray}Huella espectral de \textit{upsampling}}\\[1.1mm]
+          {\scriptsize\color{cCharcoal}Las capas de sobremuestreo en generadores convolucionales rompen la caída radial natural $1/f^{\alpha}$ y dejan anomalías en altas frecuencias de la FFT.}
+        };
+        \fill[cPetrol] (soa2.north west) rectangle ([yshift=-0.9mm]soa2.north east);
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.318\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCard, draw=cBorder, rounded corners=1.8pt, inner sep=2.1mm, text width=\dimexpr\linewidth-4.6mm\relax, minimum height=26mm] (soa3) {
+          {\scriptsize\bfseries\color{cTerra}Corvi et al.\ (ICASSP 2023)}\\[0.4mm]
+          {\tiny\bfseries\color{cGray}Referencia base $\cdot$ Difusión vs.\ GAN}\\[1.1mm]
+          {\scriptsize\color{cCharcoal}Los detectores de GAN fallan en difusión; evitar submuestreo inicial (\texttt{stride=1}) y entrenar con JPEG es clave, pero el umbral $\tau$ se descalibra en OOD.}
+        };
+        \fill[cTerra] (soa3.north west) rectangle ([yshift=-0.9mm]soa3.north east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{1.1mm}
+  \begin{tikzpicture}
+    \node[fill=cCardTerra, draw=cTerra, line width=0.6pt, rounded corners=1.8pt, inner sep=2.0mm, text width=\dimexpr\textwidth-4.4mm\relax] {
+      {\footnotesize\bfseries\color{cTerra}Nuestra aportación y posicionamiento experimental}\\[0.8mm]
+      {\scriptsize\color{cCharcoal}
+      Unificamos los tres paradigmas en un detector multimodal entrenado \textbf{100\,\% desde cero sobre parches nativos $64\times64$} (sin \texttt{Resize} y con \texttt{stem stride=1}), combinando \textbf{RGB + 30-SRM + FFT 2D/1D} con compuertas adaptativas y evaluando tanto transferencia de dominio (GenImage $\rightarrow$ Práctica 2) como cruce puro entre familias (\texttt{Pix2Pix} $\leftrightarrow$ DDIM).}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: 2. TEORÍA FÍSICA — HUELLAS EN FRECUENCIA 2D
+% ==============================================================================
+\settag{2 $\cdot$ Teoría Física — Huellas en Frecuencia 2D}
+\begin{frame}{Cámara real vs.\ GAN / VAE vs.\ Difusión pura en píxeles}
+  \vspace{0.8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.415\textwidth}
+      \forensiccard{\linewidth}{cCardAlt}{cPetrol}{1. Sensor Óptico Real (PRNU + Bayer)}{Mosaico CFA y ruido térmico dejan grano local único por píxel y espectro continuo isótropo $1/f^{\alpha}$.}\\[1.8mm]
+      \forensiccard{\linewidth}{cCardTerra}{cTerra}{2. GAN y VAE Latente (\texttt{Pix2Pix} / SD v1.4)}{El \textit{upsampling} $\times 2$ inserta ceros y replica el espectro creando picos periódicos \textit{checkerboard}.}\\[1.8mm]
+      \forensiccard{\linewidth}{cCard}{cCharcoal}{3. Difusión en Píxeles (U-Net DDIM P2)}{El promediado iterativo MMSE sin VAE atenúa en exceso la energía de alta frecuencia.}
+    \end{column}
+    \hfill
+    \begin{column}{0.555\textwidth}
+      \begin{tikzpicture}
+        \node[fill=white, draw=cBorder, rounded corners=1.8pt, inner sep=1.6mm] {
+          \includegraphics[width=\dimexpr\linewidth-4mm\relax, height=46mm, keepaspectratio]{outputs/figuras_paper/fig1_espectro_fft2d_promedio.png}
+        };
+      \end{tikzpicture}\\[0.9mm]
+      {\tiny\itshape\color{cGray}FFT 2D promedio en parches nativos $64\times64$: diferencia espectral en SD v1.4 (arriba) y comparativa CelebA real, DDIM y \texttt{Pix2Pix} (abajo).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: 2. TEORÍA ESPECTRAL — CAÍDA RADIAL 1D Y VENTANA DE HANN
+% ==============================================================================
+\settag{2 $\cdot$ Teoría Espectral — Caída Radial 1D y Ventana de Hann}
+\begin{frame}{Perfil azimutal de potencia y desviación espectral por familia}
+  \vspace{0.5mm}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[fill=white, draw=cBorder, rounded corners=1.8pt, inner sep=1.2mm] {
+        \includegraphics[width=0.95\textwidth, height=31.5mm, keepaspectratio]{outputs/figuras_paper/fig2_caida_radial_azimutal_1d.png}
+      };
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{-1.4mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.318\textwidth}
+      \forensiccard{\linewidth}{cCardAlt}{cPetrol}{Ley de Potencias $1/f^{\alpha}$}{Integramos la energía en 32 anillos concéntricos ($r \in [0, f_{\mathrm{Nyquist}}]$); las fotos reales caen de forma monótona y suave.}
+    \end{column}
+    \hfill
+    \begin{column}{0.318\textwidth}
+      \forensiccard{\linewidth}{cCard}{cCharcoal}{Ventana de Hann 2D}{Restar el brillo medio (DC) y enventanar con Hann elimina fugas por corte de bordes y evita cruces artificiales en la FFT.}
+    \end{column}
+    \hfill
+    \begin{column}{0.318\textwidth}
+      \forensiccard{\linewidth}{cCardTerra}{cTerra}{Separación de Curvas $\Delta S(r)$}{SD v1.4 diverge en banda media-alta, \texttt{Pix2Pix} muestra oscilaciones periódicas y DDIM puro sigue más cerca al real.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: 2. ARQUITECTURA PROPUESTA — FORENSICFUSIONNET A PANTALLA COMPLETA
+% ==============================================================================
+\settag{2 $\cdot$ Arquitectura Propuesta — Modelo Multimodal desde Cero}
+\begin{frame}{\texttt{ForensicFusionNet}: tres ramas físicas y compuertas adaptativas}
+  \vspace{0.1mm}
+  \begin{center}
+    \begin{tikzpicture}[>=Latex]
+      % Entrada
+      \node[fill=cCard, draw=cBorder, line width=0.55pt, rounded corners=2pt, minimum width=23mm, minimum height=38mm, inner sep=1.6mm] (inp) at (0,0) {
+        \parbox{19mm}{\centering
+          {\footnotesize\bfseries\color{cCharcoal}Entrada}\\[1.2mm]
+          {\scriptsize\bfseries\color{cTerra}Parche Nativo}\\
+          {\scriptsize\bfseries\color{cTerra}$64\times64\times3$}\\[1.2mm]
+          {\tiny\color{cGray}Escala 1:1\\Sin \texttt{Resize}}
+        }
+      };
+
+      % 3 Ramas paralelas amplias
+      \node[fill=cCardAlt, draw=cPetrol, line width=0.55pt, rounded corners=2pt, minimum width=66mm, minimum height=11.0mm, inner sep=1.6mm] (b1) at (51mm, 13.5mm) {
+        \parbox{62mm}{\raggedright{\footnotesize\bfseries\color{cPetrol}1. Rama Espacial RGB \hfill (2,97\,M parám.)}\\[0.4mm]
+        {\scriptsize\color{cCharcoal}\texttt{Stem stride=1} (sin \texttt{MaxPool}) $\rightarrow$ 4 etapas \texttt{SEResidualBlock} + \textit{pooling} $(\mu,\sigma)$}}
+      };
+
+      \node[fill=cCardTerra, draw=cTerra, line width=0.55pt, rounded corners=2pt, minimum width=66mm, minimum height=11.0mm, inner sep=1.6mm] (b2) at (51mm, 0mm) {
+        \parbox{62mm}{\raggedright{\footnotesize\bfseries\color{cTerra}2. Rama Residuos Paso Alto SRM \hfill (2,98\,M parám.)}\\[0.4mm]
+        {\scriptsize\color{cCharcoal}30 filtros fijos $5\times5$ ($\sum K = 0$) + \textbf{TLU} ($\pm 3$) $\rightarrow$ \texttt{SEResidualBlock} (\texttt{stride=1})}}
+      };
+
+      \node[fill=cCardAlt, draw=cPetrol, line width=0.55pt, rounded corners=2pt, minimum width=66mm, minimum height=11.0mm, inner sep=1.6mm] (b3) at (51mm, -13.5mm) {
+        \parbox{62mm}{\raggedright{\footnotesize\bfseries\color{cPetrol}3. Rama Espectral Híbrida FFT \hfill (1,53\,M parám.)}\\[0.4mm]
+        {\scriptsize\color{cCharcoal}Hann 2D + \texttt{fftshift} $\rightarrow$ CNN 2D \texttt{CoordConv} $\oplus$ Perfil Radial 1D (32 anillos)}}
+      };
+
+      % Fusión
+      \node[fill=cSlate, draw=cTerra, line width=0.6pt, rounded corners=2pt, minimum width=41mm, minimum height=38mm, inner sep=2.0mm] (fus) at (111.5mm, 0) {
+        \parbox{36mm}{\raggedright
+          {\footnotesize\bfseries\color{cIvory}GatedAttentionFusion}\\
+          {\scriptsize\bfseries\color{cTerra}Total: 7,88\,M parám.}\\[1.4mm]
+          {\scriptsize\color{cMutedCream}Pesos \texttt{Softmax} por imagen:}\\[0.7mm]
+          {\footnotesize\bfseries\color{cIvory}$[g_{\mathrm{RGB}}, g_{\mathrm{SRM}}, g_{\mathrm{FFT}}]$}\\[1.4mm]
+          {\scriptsize\color{cMutedCream}Fusión ponderada + MLP:}\\[0.6mm]
+          {\footnotesize\bfseries\color{cIvory}$\longrightarrow \; P(\mathrm{IA}) \in [0,1]$}
+        }
+      };
+
+      \draw[->, color=cGray, line width=0.65pt] (inp.east) -- (b1.west);
+      \draw[->, color=cGray, line width=0.65pt] (inp.east) -- (b2.west);
+      \draw[->, color=cGray, line width=0.65pt] (inp.east) -- (b3.west);
+      \draw[->, color=cGray, line width=0.65pt] (b1.east) -- (fus.west);
+      \draw[->, color=cGray, line width=0.65pt] (b2.east) -- (fus.west);
+      \draw[->, color=cGray, line width=0.65pt] (b3.east) -- (fus.west);
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{0.3mm}
+  \begin{tikzpicture}
+    \node[fill=white, draw=cBorder, rounded corners=1.6pt, inner sep=1.6mm, text width=\dimexpr\textwidth-3.8mm\relax] {
+      \centering\scriptsize\color{cCharcoal}\textbf{Diseño modular de ablación (\texttt{seed=42}, 100\,\% desde cero):} cada rama se entrena y evalúa aislada (\texttt{rgb\_only}, \texttt{srm\_only}, \texttt{fft\_only}) y combinada (\texttt{forensic\_fusion}).
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: 3. PROBLEMAS ENCONTRADOS Y DECISIONES DE DISEÑO
+% ==============================================================================
+\settag{3 $\cdot$ Problemas Encontrados y Decisiones de Diseño}
+\begin{frame}{Cuatro retos técnicos que determinan la validez forense}
+  \vspace{1.5mm}
+  {\scriptsize
+  \renewcommand{\arraystretch}{1.55}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth}}
+    \rowcolor{cPetrol}
+    \textcolor{cIvory}{Reto Encontrado} &
+    \textcolor{cIvory}{\textbf{Impacto si no se corrige}} &
+    \textcolor{cIvory}{\textbf{Decisión de Diseño Implementada}} \\
+    \rowcolor{white}
+    1. Resoluciones dispares ($64\times64$ vs.\ $256\text{--}512$ px) &
+    \texttt{Resize} bilineal/bicúbico filtra altas frecuencias e inyecta picos falsos en FFT. &
+    Parches nativos $64\times64$ sin \texttt{Resize}: \texttt{RandomCrop(64)} en train, \texttt{CenterCrop(64)} y \texttt{4-Quad} en test. \\
+    \rowcolor{cCard}
+    2. Submuestreo inicial en CNNs estándar &
+    \texttt{Conv stride=2} + \texttt{MaxPool} inicial destruye el 75\,\% de las altas frecuencias. &
+    \texttt{Stem stride=1} sin \texttt{MaxPool} inicial: preserva banda de Nyquist y mapas $8\times8$ para Grad-CAM. \\
+    \rowcolor{white}
+    3. Sesgo de formato JPEG vs.\ PNG &
+    ImageNet es JPEG y SD v1.4 es PNG: riesgo de detectar compresión y no IA. &
+    Aumento JPEG aleatorio $Q\in[50,95]$ ($p=0{,}4$) y tablas JPEG igualadas ($Q\approx75$) en Experimento 2. \\
+    \rowcolor{cCard}
+    4. Descalibración OOD en umbral $\tau = 0{,}50$ &
+    DDIM sin VAE ordena bien pero desplaza probabilidades bajo $0{,}50$ (Corvi 2023). &
+    Evaluación con AUC-ROC / EER y calibración operativa $\tau^{*}\approx0{,}20$ (sube F1 de $0{,}12$ a $0{,}69$). \\
+  \end{tabular}
+  }
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: 4. RESULTADOS EXP. 1 — GENIMAGE SD v1.4 Y ROBUSTEZ
+% ==============================================================================
+\settag{4 $\cdot$ Resultados Experimento 1 — GenImage SD v1.4 y Robustez}
+\begin{frame}{Ablación \textit{in-domain}, degradación post-procesado y salto \textit{zero-shot} a P2}
+  \vspace{0.2mm}
+  \begin{center}
+  {\scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{lccccccc}
+    \rowcolor{cPetrol}
+    \textcolor{cIvory}{\textbf{Modelo (desde cero)}} &
+    \textcolor{cIvory}{\textbf{Clean AUC}} &
+    \textcolor{cIvory}{\textbf{Clean EER}} &
+    \textcolor{cIvory}{\textbf{4-Quad AUC}} &
+    \textcolor{cIvory}{\textbf{JPEG Q=50}} &
+    \textcolor{cIvory}{\textbf{Resize $0{,}5\times$}} &
+    \textcolor{cIvory}{\textbf{OOD \texttt{Pix2Pix}}} &
+    \textcolor{cIvory}{\textbf{OOD DDIM}} \\
+    \rowcolor{white}
+    \textbf{\texttt{rgb\_only} (2,97\,M)} & 0,9603 & 11,07\,\% & 0,9772 & \bestval{0,9117} & \bestval{0,7981} & 0,3849 & 0,3762 \\
+    \rowcolor{cCard}
+    \textbf{\texttt{srm\_only} (2,98\,M)} & 0,9977 & 1,00\,\% & 0,9983 & 0,8512 & 0,6091 & \bestval{0,8056} & \bestval{0,7016} \\
+    \rowcolor{white}
+    \textbf{\texttt{fft\_only} (1,53\,M)} & 0,9867 & 5,47\,\% & 0,9988 & 0,7706 & 0,5385 & 0,5298 & 0,4574 \\
+    \rowcolor{cCardTerra}
+    \bestval{\texttt{forensic\_fusion} (7,88\,M)} & \bestval{0,9997} & \bestval{0,87\,\%} & \bestval{0,9997} & 0,8885 & 0,7745 & 0,7738 & 0,5662 \\
+  \end{tabular}
+  }
+  \end{center}
+
+  \vspace{0.3mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+      \begin{tikzpicture}
+        \node[fill=white, draw=cBorder, rounded corners=1.8pt, inner sep=1.0mm] {
+          \includegraphics[width=\dimexpr\linewidth-2.8mm\relax, height=28.5mm, keepaspectratio]{outputs/figuras_paper/fig6_adaptacion_compuertas_gates.png}
+        };
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.405\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCard, draw=cBorder, rounded corners=1.8pt, inner sep=1.9mm, text width=\dimexpr\linewidth-4.2mm\relax] (gbox) {
+          {\footnotesize\bfseries\color{cTerra}Lectura física de las compuertas}\\[0.9mm]
+          {\scriptsize
+          \sqbullet{cPetrol}\textbf{En limpio (0,9997):} 92,3\,\% del peso va a $g_{\mathrm{SRM}}$ ($0{,}48$) y $g_{\mathrm{FFT}}$ ($0{,}44$).\\[0.9mm]
+          \sqbullet{cPetrol}\textbf{JPEG 50 / Resize:} $g_{\mathrm{RGB}}$ sube solo de $0{,}08 \rightarrow 0{,}54\text{--}0{,}57$ y evita el colapso.\\[0.9mm]
+          \sqbullet{cPetrol}\textbf{Salto a caras P2:} gana SRM ($0{,}8056$) al anular el cambio de escena.}
+        };
+        \fill[cTerra] (gbox.north west) rectangle ([yshift=-0.9mm]gbox.north east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9: 4. RESULTADOS EXP. 2 — CRUCE PIX2PIX <-> DDIM EN CELEBA 64x64
+% ==============================================================================
+\settag{4 $\cdot$ Resultados Experimento 2 — Cruce en Dominio Fijo (CelebA $64\times64$)}
+\begin{frame}{Entrenamiento cruzado \texttt{Pix2Pix} $\leftrightarrow$ DDIM con tablas JPEG $Q\approx75$ igualadas}
+  \vspace{0.5mm}
+  \begin{center}
+  {\scriptsize
+  \renewcommand{\arraystretch}{1.25}
+  \setlength{\tabcolsep}{5.2pt}
+  \begin{tabular}{lcccccc}
+    \rowcolor{cPetrol}
+    \textcolor{cIvory}{\textbf{Modelo}} &
+    \textcolor{cIvory}{\textbf{\shortstack{Exp.\ 2A Clean\\(\texttt{Pix2Pix})}}} &
+    \textcolor{cIvory}{\textbf{\shortstack{Exp.\ 2A\\JPEG Q=50}}} &
+    \textcolor{cIvory}{\textbf{\shortstack{Exp.\ 2A Cruzado\\($\rightarrow$ DDIM)}}} &
+    \textcolor{cIvory}{\textbf{\shortstack{Exp.\ 2B Clean\\(DDIM)}}} &
+    \textcolor{cIvory}{\textbf{\shortstack{Exp.\ 2B\\JPEG Q=50}}} &
+    \textcolor{cIvory}{\textbf{\shortstack{Exp.\ 2B Cruzado\\($\rightarrow$ \texttt{Pix2Pix})}}} \\
+    \rowcolor{white}
+    \textbf{\texttt{rgb\_only}} & 0,9855 & 0,9562 & 0,6477 & 0,9037 & 0,8479 & 0,7536 \\
+    \rowcolor{cCard}
+    \textbf{\texttt{srm\_only}} & 0,9871 & 0,9497 & 0,5981 & 0,9508 & 0,8722 & 0,6119 \\
+    \rowcolor{cCardTerra}
+    \bestval{\texttt{fft\_only}} & 0,9047 & 0,8162 & \bestval{0,7285} & 0,8257 & 0,7298 & \bestval{0,7595} \\
+    \rowcolor{cCardTerra}
+    \bestval{\texttt{forensic\_fusion}} & \bestval{0,9963} & \bestval{0,9711} & 0,5397 & \bestval{0,9725} & \bestval{0,9019} & 0,6895 \\
+  \end{tabular}
+  }
+  \end{center}
+
+  \vspace{0.8mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.318\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCardTerra, draw=cBorder, rounded corners=1.8pt, inner sep=2.5mm, text width=\dimexpr\linewidth-5.4mm\relax, minimum height=27mm] (s1) {
+          {\scriptsize\bfseries\color{cTerra}1. Mismo Generador $\rightarrow$ Fusión}\\[0.8mm]
+          {\scriptsize\bfseries\color{cCharcoal}0,9963 (\texttt{Pix2Pix}) y 0,9725 (DDIM)}\\[1.1mm]
+          {\tiny\color{cGray}Combina las 3 ramas con la mayor precisión y lidera también bajo compresión JPEG $Q=50$.}
+        };
+        \fill[cTerra] (s1.north west) rectangle ([yshift=-0.9mm]s1.north east);
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.318\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCardAlt, draw=cBorder, rounded corners=1.8pt, inner sep=2.5mm, text width=\dimexpr\linewidth-5.4mm\relax, minimum height=27mm] (s2) {
+          {\scriptsize\bfseries\color{cPetrol}2. Cambio de Escena $\rightarrow$ SRM}\\[0.8mm]
+          {\scriptsize\bfseries\color{cCharcoal}0,8056 (ImageNet $\rightarrow$ CelebA, Exp.\ 1)}\\[1.1mm]
+          {\tiny\color{cGray}Los 30 filtros de suma nula borran objetos y caras, conservando solo estadística local de ruido.}
+        };
+        \fill[cPetrol] (s2.north west) rectangle ([yshift=-0.9mm]s2.north east);
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.318\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cCardTerra, draw=cBorder, rounded corners=1.8pt, inner sep=2.5mm, text width=\dimexpr\linewidth-5.4mm\relax, minimum height=27mm] (s3) {
+          {\scriptsize\bfseries\color{cTerra}3. Cambio Generador $\rightarrow$ FFT}\\[0.8mm]
+          {\scriptsize\bfseries\color{cCharcoal}0,7285 ($\rightarrow$DDIM) y 0,7595 ($\rightarrow$\texttt{Pix2Pix})}\\[1.1mm]
+          {\tiny\color{cGray}Con dominio facial fijo y JPEG $Q\approx75$ igualado, el espectro medio global transfiere entre GAN y Difusión.}
+        };
+        \fill[cTerra] (s3.north west) rectangle ([yshift=-0.9mm]s3.north east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: 4. EXPLICABILIDAD DUAL GRAD-CAM
+% ==============================================================================
+\settag{4 $\cdot$ Explicabilidad Científica — Atribución Dual Grad-CAM}
+\begin{frame}{¿Dónde mira \texttt{ForensicFusionNet} en sus aciertos y en sus fallos?}
+  \vspace{0.5mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \begin{tikzpicture}
+        \node[fill=white, draw=cBorder, rounded corners=1.8pt, inner sep=1.2mm] {
+          \includegraphics[width=\dimexpr\linewidth-3.0mm\relax, height=49.5mm, keepaspectratio]{outputs/figuras_paper/fig4_gradcam_espacial_espectral_aciertos_fallos.png}
+        };
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.445\textwidth}
+      \begin{tikzpicture}
+        \node[inner sep=1.7mm, text width=\dimexpr\linewidth-4.0mm\relax, fill=cCardAlt, draw=cBorder, rounded corners=1.5pt] (n1) {{\scriptsize\bfseries\color{cPetrol}Aciertos (TN Real $\cdot$ TP Sintética)}\\[0.4mm]{\tiny\color{cCharcoal}El Grad-CAM espacial evita el fondo semántico y activa micro-texturas; el espectral atiende a anillos periféricos de alta frecuencia.}};
+        \fill[cPetrol] (n1.north west) rectangle ([xshift=1.0mm]n1.south west);
+      \end{tikzpicture}\\[0.5mm]
+      \begin{tikzpicture}
+        \node[inner sep=1.7mm, text width=\dimexpr\linewidth-4.0mm\relax, fill=cCardTerra, draw=cBorder, rounded corners=1.5pt] (n2) {{\scriptsize\bfseries\color{cTerra}Falsa Alarma (FP — Real clasificada IA)}\\[0.4mm]{\tiny\color{cCharcoal}Aparece en parches reales con desenfoque óptico o bloques JPEG intensos que imitan la pérdida sintética de grano.}};
+        \fill[cTerra] (n2.north west) rectangle ([xshift=1.0mm]n2.south west);
+      \end{tikzpicture}\\[0.5mm]
+      \begin{tikzpicture}
+        \node[inner sep=1.7mm, text width=\dimexpr\linewidth-4.0mm\relax, fill=cCard, draw=cBorder, rounded corners=1.5pt] (n3) {{\scriptsize\bfseries\color{cCharcoal}Fuga Forense (FN — IA clasificada Real)}\\[0.4mm]{\tiny\color{cCharcoal}Ocurre en texturas estocásticas muy densas de un parche aislado; se corrige al evaluar los 4 cuadrantes (EER baja a 0,40\,\%).}};
+        \fill[cCharcoal] (n3.north west) rectangle ([xshift=1.0mm]n3.south west);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: 5. CONCLUSIONES, LIMITACIONES Y DEMO EN VIVO (FONDO OSCURO #1E2321)
+% ==============================================================================
+{
+\setbeamercolor{background canvas}{bg=cSlate}
+\setbeamercolor{frametitle}{fg=cIvory}
+\begin{frame}[plain]
+  \vspace{2.2mm}%
+  {\scriptsize\bfseries\color{cTerra}5 $\cdot$ CONCLUSIONES, LIMITACIONES Y DEMOSTRACIÓN INTERACTIVA}\\[-0.3mm]%
+  {\Large\bfseries\color{cIvory}Síntesis del estudio y paso a la consola forense en vivo}\\[-1.3mm]%
+  {\color{cSlateLine}\rule{\textwidth}{0.5pt}}
+
+  \vspace{1.8mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cSlateCard, draw=cSlateLine, rounded corners=1.8pt, inner sep=2.8mm, text width=\dimexpr\linewidth-6.0mm\relax, minimum height=50mm] (cl) {
+          {\small\bfseries\color{cIvory}Tres conclusiones demostradas}\\[2.2mm]
+          {\scriptsize\color{cMutedCream}
+          \sqbullet{cPetrol}\textbf{\color{cIvory}1. Pipeline físico sin artefactos:} parches nativos $64\times64$ y \texttt{stem stride=1} logran AUC = 0,9997 desde cero.\\[2.1mm]
+          \sqbullet{cPetrol}\textbf{\color{cIvory}2. Complementariedad real:} RGB resiste JPEG, SRM transfiere entre escenas (0,8056) y FFT cruza generadores (0,7595).\\[2.1mm]
+          \sqbullet{cPetrol}\textbf{\color{cIvory}3. Atención interpretable:} \texttt{GatedAttentionFusion} reequilibra sola $[g_{\mathrm{RGB}}, g_{\mathrm{SRM}}, g_{\mathrm{FFT}}]$ al perder altas frecuencias.}
+        };
+        \fill[cPetrol] (cl.north west) rectangle ([yshift=-1.0mm]cl.north east);
+      \end{tikzpicture}
+    \end{column}
+    \hfill
+    \begin{column}{0.48\textwidth}
+      \begin{tikzpicture}
+        \node[fill=cSlateCard, draw=cSlateLine, rounded corners=1.8pt, inner sep=2.4mm, text width=\dimexpr\linewidth-5.2mm\relax] (lim) {
+          {\footnotesize\bfseries\color{cIvory}Limitaciones honestas}\\[1.4mm]
+          {\scriptsize\color{cMutedCream}
+          \sqbullet{cTerra}\textbf{\color{cIvory}Umbral sensible en OOD:} saltar de difusión con VAE a DDIM en píxeles exige recalibrar $\tau$ ($\tau^{*} \approx 0{,}20$).\\[1.3mm]
+          \sqbullet{cTerra}\textbf{\color{cIvory}Pérdida física irreversible:} un reescalado $0{,}5\times$ borra la banda alta y limita SRM y FFT.}
+        };
+        \fill[cTerra] (lim.north west) rectangle ([yshift=-0.9mm]lim.north east);
+      \end{tikzpicture}
+
+      \vspace{1.8mm}
+      \begin{tikzpicture}
+        \node[fill=cTerra, rounded corners=1.8pt, inner sep=2.4mm, text width=\dimexpr\linewidth-5.2mm\relax] {
+          {\scriptsize\bfseries\color{cIvory}DEMOSTRACIÓN EN VIVO $\cdot$ \texttt{app.py}}\\[1.0mm]
+          {\scriptsize\bfseries\color{cIvory}
+          1. Imagen SD v1.4 limpia $\rightarrow$ compuertas SRM + FFT (92\,\%)\\[0.6mm]
+          2. Slider JPEG $100 \rightarrow 50$ $\rightarrow$ subida dinámica de $g_{\mathrm{RGB}}$\\[0.6mm]
+          3. Rostros $64\times64$ de Práctica 2 (\texttt{Pix2Pix} y DDIM)}
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{1.6mm}
+  {\scriptsize\color{cMutedCream}Métodos Generativos $\cdot$ ETSISI - UPM\hspace{1.5mm}|\hspace{1.5mm}Detección Forense de Imágenes IA\hfill\textbf{11 / 11}}
+\end{frame}
+}
+
+\end{document}

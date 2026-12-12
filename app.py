@@ -7,6 +7,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image
+from torchvision import transforms
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -16,12 +17,23 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from src.data.forensics import (
+    ForensicCropOrResize,
+    apply_jpeg_compression,
+    compute_fft_log_spectrum,
+    extract_four_quadrant_patches,
+)
+
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+AUTO_LABEL = "Auto — Detección Universal + Atribución de Generador (Todos los modelos)"
+
 CHECKPOINTS = {
+    AUTO_LABEL: ("auto", "auto"),
     "Exp. 1 — ForensicFusionNet (GenImage SD v1.4 · AUC 0.9997)": ("outputs/forensic_fusion/best_model.pt", "forensic_fusion"),
     "Exp. 1 — SRM-Only (Alta transferencia OOD · Pix2Pix 0.806)": ("outputs/srm_only/best_model.pt", "srm_only"),
     "Exp. 1 — FFT-Only (Espectral puro · 4-Quad AUC 0.9988)": ("outputs/fft_only/best_model.pt", "fft_only"),
+    "Exp. 1 — RGB-Only (Baseline espacial · AUC 0.9603)": ("outputs/rgb_only/best_model.pt", "rgb_only"),
     "Exp. 2A — ForensicFusionNet (CelebA + Pix2Pix · AUC 0.9963)": ("outputs/exp2_A_pix2pix_forensic_fusion/best_model.pt", "forensic_fusion"),
     "Exp. 2B — ForensicFusionNet (CelebA + DDIM · AUC 0.9725)": ("outputs/exp2_B_ddim_forensic_fusion/best_model.pt", "forensic_fusion"),
 }
@@ -51,9 +63,11 @@ def load_forensic_model(ckpt_label: str):
 
     cfg = load_base_config()
     if isinstance(checkpoint, dict) and "config" in checkpoint and isinstance(checkpoint["config"], dict):
-        cfg.update(checkpoint["config"])
+        cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in checkpoint["config"].items()}
     cfg.setdefault("model", {})
+    cfg["model"] = dict(cfg["model"])
     cfg["model"]["architecture"] = arch
+    cfg["model"]["pretrained"] = False
     cfg["model"]["image_size"] = 64
 
     from src.models.architectures import build_model
@@ -69,72 +83,35 @@ def load_forensic_model(ckpt_label: str):
     return model
 
 
+_TO_TENSOR = transforms.ToTensor()
+_NORMALIZE_RGB = transforms.Normalize(
+    mean=(0.485, 0.456, 0.406),
+    std=(0.229, 0.224, 0.225),
+)
+_CENTER_CROP_64 = ForensicCropOrResize(size=64, train=False, allow_random_crop=False)
+
+
 def preprocess_patch_and_fft(patch_64: Image.Image):
-    """Genera los tensores RGB normalizado y FFT 2D idénticos a src/data/dataset.py."""
-    arr = np.asarray(patch_64, dtype=np.float32) / 255.0
-    rgb_raw = torch.from_numpy(arr).permute(2, 0, 1)  # (3, 64, 64) en [0, 1]
-
-    try:
-        from src.data.forensics import IMAGENET_MEAN, IMAGENET_STD
-        mean = torch.tensor(IMAGENET_MEAN, dtype=torch.float32).view(3, 1, 1)
-        std = torch.tensor(IMAGENET_STD, dtype=torch.float32).view(3, 1, 1)
-    except Exception:
-        mean = torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32).view(3, 1, 1)
-        std = torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32).view(3, 1, 1)
-
-    rgb_norm = (rgb_raw - mean) / std
-
-    # Calcular espectro FFT 2D usando la función oficial del repositorio
-    try:
-        from src.data.forensics import compute_fft_log_spectrum
-        fft_tensor = compute_fft_log_spectrum(rgb_raw)
-        if isinstance(fft_tensor, np.ndarray):
-            fft_tensor = torch.from_numpy(fft_tensor).float()
-    except Exception:
-        # Fallback equivalente: ventana de Hann 2D + log(|fftshift(fft2)| + 1e-6) normalizado
-        h, w = rgb_raw.shape[1], rgb_raw.shape[2]
-        hann = torch.outer(torch.hann_window(h), torch.hann_window(w)).unsqueeze(0)
-        centered = (rgb_raw - rgb_raw.mean(dim=(1, 2), keepdim=True)) * hann
-        f2 = torch.fft.fftshift(torch.fft.fft2(centered, norm="ortho"), dim=(-2, -1))
-        mag = torch.log(torch.abs(f2) + 1e-6)
-        fft_tensor = (mag - mag.mean(dim=(1, 2), keepdim=True)) / (mag.std(dim=(1, 2), keepdim=True) + 1e-6)
-
+    """Genera los tensores RGB normalizado, FFT 2D y RAW [0, 1] idénticos a src/data/dataset.py."""
+    rgb_raw = _TO_TENSOR(patch_64.convert("RGB"))  # (3, 64, 64) float32 en [0, 1]
+    fft_tensor = compute_fft_log_spectrum(rgb_raw, eps=1e-6, normalize=True)
+    rgb_norm = _NORMALIZE_RGB(rgb_raw)
     return rgb_norm, fft_tensor, rgb_raw
 
 
 def apply_jpeg_simulation(pil_img: Image.Image, quality: int) -> Image.Image:
+    """Aplica recompresión JPEG 4:2:0 idéntica a FixedJPEGCompression de src/data/forensics.py."""
     if quality >= 100:
         return pil_img.convert("RGB")
-    buf = io.BytesIO()
-    pil_img.convert("RGB").save(buf, format="JPEG", quality=int(quality))
-    buf.seek(0)
-    return Image.open(buf).convert("RGB")
+    return apply_jpeg_compression(pil_img, int(quality))
 
 
 def extract_patches_64(pil_img: Image.Image, multi_patch: bool):
-    """Extrae parche central 64x64 o 4 cuadrantes nativos 64x64 a escala 1:1 sin interpolación."""
+    """Extrae parche central 64x64 o 4 cuadrantes nativos 64x64 idénticos a src/data/dataset.py."""
     img = pil_img.convert("RGB")
-    w, h = img.size
-    min_side = 128 if multi_patch else 64
-    if w < min_side or h < min_side:
-        arr = np.array(img)
-        pad_h = max(0, min_side - h)
-        pad_w = max(0, min_side - w)
-        arr = np.pad(arr, ((0, pad_h), (0, pad_w), (0, 0)), mode="reflect")
-        img = Image.fromarray(arr)
-        w, h = img.size
-
     if not multi_patch:
-        left, top = (w - 64) // 2, (h - 64) // 2
-        return [img.crop((left, top, left + 64, top + 64))]
-
-    cx, cy = w // 2, h // 2
-    return [
-        img.crop((cx - 64, cy - 64, cx, cy)),
-        img.crop((cx, cy - 64, cx + 64, cy)),
-        img.crop((cx - 64, cy, cx, cy + 64)),
-        img.crop((cx, cy, cx + 64, cy + 64)),
-    ]
+        return [_CENTER_CROP_64(img)]
+    return extract_four_quadrant_patches(img, size=64)
 
 
 def render_forensic_panel(patch_64: Image.Image):
@@ -189,12 +166,10 @@ def render_forensic_panel(patch_64: Image.Image):
 
 
 def run_forward(model, rgb_batch: torch.Tensor, fft_batch: torch.Tensor, raw_batch: torch.Tensor):
-    """Llama a model.forward() igual que src/train.py y src/evaluate.py.
-
-    La rama SRM usa `raw` (píxeles en [0, 1] sin normalizar); si no se le pasa,
-    recurre a sigmoid(rgb), que no es la entrada con la que se entrenó.
-    """
-    return model(rgb=rgb_batch, fft=fft_batch, raw=raw_batch)
+    """Llama a model.forward() con AMP autocast igual que src/evaluate.py."""
+    use_amp = DEVICE.type == "cuda"
+    with torch.amp.autocast(device_type=DEVICE.type, enabled=use_amp):
+        return model(rgb=rgb_batch, fft=fft_batch, raw=raw_batch)
 
 
 def extract_logits_and_gates(out):
@@ -209,7 +184,53 @@ def extract_logits_and_gates(out):
     return out, None
 
 
-def build_verdict_html(prob_ai: float, threshold: float, gates, jpeg_q: int, multi_patch: bool, n_patches: int, orig_size):
+def run_auto_ensemble(rgb_batch: torch.Tensor, fft_batch: torch.Tensor, raw_batch: torch.Tensor):
+    """Evalúa todos los especialistas cargados y atribuye el generador más probable."""
+    candidates = [
+        ("Stable Diffusion v1.4 (Exp. 1 · GenImage)", "Exp. 1 — ForensicFusionNet (GenImage SD v1.4 · AUC 0.9997)"),
+        ("cGAN Pix2Pix (Exp. 2A · Dominio Facial)", "Exp. 2A — ForensicFusionNet (CelebA + Pix2Pix · AUC 0.9963)"),
+        ("Difusión DDIM (Exp. 2B · Dominio Facial)", "Exp. 2B — ForensicFusionNet (CelebA + DDIM · AUC 0.9725)"),
+        ("Transferencia OOD General (Exp. 1 · SRM-Only)", "Exp. 1 — SRM-Only (Alta transferencia OOD · Pix2Pix 0.806)"),
+    ]
+    best_prob = -1.0
+    best_source = "Ningún checkpoint disponible en disco"
+    best_gates = None
+    breakdown = []
+
+    for source_name, label in candidates:
+        if label not in CHECKPOINTS:
+            continue
+        rel_path = CHECKPOINTS[label][0]
+        if not (ROOT_DIR / rel_path).exists():
+            continue
+        m = load_forensic_model(label)
+        with torch.no_grad():
+            out = run_forward(m, rgb_batch, fft_batch, raw_batch)
+            logits, gates = extract_logits_and_gates(out)
+            prob = float(torch.sigmoid(logits.float()).mean().item())
+            breakdown.append((source_name, prob))
+            if prob > best_prob:
+                best_prob = prob
+                best_source = source_name
+                best_gates = gates.float().mean(dim=0).detach().cpu().numpy() if gates is not None else None
+
+    if best_prob < 0:
+        raise FileNotFoundError("No se encontró ningún archivo best_model.pt en outputs/ para ejecutar el modo Auto.")
+
+    return best_prob, best_source, best_gates, breakdown
+
+
+def build_verdict_html(
+    prob_ai: float,
+    threshold: float,
+    gates,
+    jpeg_q: int,
+    multi_patch: bool,
+    n_patches: int,
+    orig_size,
+    attributed_source: str = None,
+    breakdown: list = None,
+):
     is_ai = prob_ai >= threshold
     accent = "#ef4444" if is_ai else "#10b981"
     bg_badge = "rgba(239, 68, 68, 0.14)" if is_ai else "rgba(16, 185, 129, 0.14)"
@@ -219,6 +240,29 @@ def build_verdict_html(prob_ai: float, threshold: float, gates, jpeg_q: int, mul
 
     jpeg_label = "Sin compresión (PNG nativo)" if jpeg_q >= 100 else f"JPEG Q={jpeg_q}"
     crop_label = f"Multi-parche ({n_patches}×64×64)" if multi_patch else "Parche central 64×64 (1:1)"
+
+    attribution_html = ""
+    if attributed_source is not None:
+        attr_text = (
+            f"Arquitectura atribuida: <strong style='color:#f8fafc;'>{attributed_source}</strong>"
+            if is_ai else
+            "Atribución: <strong style='color:#10b981;'>Ningún especialista detecta huella sintética sobre el umbral</strong>"
+        )
+        chips_html = ""
+        if breakdown:
+            chips = "".join(
+                f"<span style='background:#0f172a; border:1px solid #1e293b; padding:3px 8px; border-radius:6px; font-size:11px; color:#cbd5e1;'>"
+                f"{name.split(' (')[0]}: <strong style='color:{'#fca5a5' if p >= threshold else '#6ee7b7'};'>{p*100:.1f}%</strong></span>"
+                for name, p in breakdown
+            )
+            chips_html = f"<div style='display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;'>{chips}</div>"
+
+        attribution_html = f"""
+        <div style="margin-top:12px; padding:10px 12px; background:rgba(56, 189, 248, 0.08); border:1px solid rgba(56, 189, 248, 0.25); border-radius:8px; font-size:12px; color:#bae6fd;">
+            <div>🔍 {attr_text}</div>
+            {chips_html}
+        </div>
+        """
 
     gates_html = ""
     if gates is not None and gates.size == 3:
@@ -279,6 +323,7 @@ def build_verdict_html(prob_ai: float, threshold: float, gates, jpeg_q: int, mul
             <span>Análisis: <strong style="color:#e2e8f0;">{crop_label}</strong></span>
             <span>Canal: <strong style="color:#e2e8f0;">{jpeg_label}</strong></span>
         </div>
+        {attribution_html}
         {gates_html}
     </div>
     """
@@ -296,22 +341,39 @@ def analyze_image(input_img: Image.Image, ckpt_label: str, threshold: float, jpe
     fig_forensic = None
     try:
         orig_size = input_img.size
-        degraded_img = apply_jpeg_simulation(input_img, jpeg_q)
         use_multi = bool(multi_patch) and (orig_size[0] >= 128 and orig_size[1] >= 128)
-        patches = extract_patches_64(degraded_img, multi_patch=use_multi)
+        # Paridad estricta con build_eval_pil_transform / ForensicMultiPatchDataset:
+        # 1) extraer parche(s) nativo(s) 64x64 sin interpolación, 2) aplicar degradación JPEG 4:2:0
+        raw_patches = extract_patches_64(input_img, multi_patch=use_multi)
+        patches = [apply_jpeg_simulation(p, jpeg_q) for p in raw_patches]
         fig_forensic = render_forensic_panel(patches[0])
 
-        model = load_forensic_model(ckpt_label)
         processed = [preprocess_patch_and_fft(p) for p in patches]
         rgb_batch = torch.stack([item[0] for item in processed]).to(DEVICE)
         fft_batch = torch.stack([item[1] for item in processed]).to(DEVICE)
         raw_batch = torch.stack([item[2] for item in processed]).to(DEVICE)
 
+        if ckpt_label == AUTO_LABEL:
+            prob_ai, attributed_source, gates_np, breakdown = run_auto_ensemble(rgb_batch, fft_batch, raw_batch)
+            verdict_html = build_verdict_html(
+                prob_ai=prob_ai,
+                threshold=threshold,
+                gates=gates_np,
+                jpeg_q=jpeg_q,
+                multi_patch=use_multi,
+                n_patches=len(patches),
+                orig_size=orig_size,
+                attributed_source=attributed_source,
+                breakdown=breakdown,
+            )
+            return verdict_html, fig_forensic
+
+        model = load_forensic_model(ckpt_label)
         with torch.no_grad():
             out = run_forward(model, rgb_batch, fft_batch, raw_batch)
             logits, gates = extract_logits_and_gates(out)
-            prob_ai = float(torch.sigmoid(logits).mean().item())
-            gates_np = gates.mean(dim=0).detach().cpu().numpy() if gates is not None else None
+            prob_ai = float(torch.sigmoid(logits.float()).mean().item())
+            gates_np = gates.float().mean(dim=0).detach().cpu().numpy() if gates is not None else None
 
         verdict_html = build_verdict_html(
             prob_ai=prob_ai,
@@ -336,13 +398,15 @@ def analyze_image(input_img: Image.Image, ckpt_label: str, threshold: float, jpe
 
 
 def collect_curated_examples():
+    ckpt_keys = list(CHECKPOINTS.keys())
     specs = [
-        ("data/genimage_sd14_stratified/test/ai", list(CHECKPOINTS.keys())[0], 0.50, 100),
-        ("data/genimage_sd14_stratified/test/real", list(CHECKPOINTS.keys())[0], 0.50, 100),
-        ("data/cross_generator_p2/real_celeba", list(CHECKPOINTS.keys())[1], 0.50, 100),
-        ("data/cross_generator_p2/fake_pix2pix", list(CHECKPOINTS.keys())[1], 0.50, 100),
-        ("data/cross_generator_p2/fake_diffusion", list(CHECKPOINTS.keys())[1], 0.20, 100),
-        ("data/exp2/exp2_datos/exp2_pix2pix/test/ai", list(CHECKPOINTS.keys())[3], 0.50, 100),
+        ("demo_samples", AUTO_LABEL, 0.50, 100),
+        ("data/genimage_sd14_stratified/test/ai", AUTO_LABEL, 0.50, 100),
+        ("data/genimage_sd14_stratified/test/real", AUTO_LABEL, 0.50, 100),
+        ("data/cross_generator_p2/real_celeba", AUTO_LABEL, 0.50, 100),
+        ("data/cross_generator_p2/fake_pix2pix", AUTO_LABEL, 0.50, 100),
+        ("data/cross_generator_p2/fake_diffusion", AUTO_LABEL, 0.50, 100),
+        ("data/exp2/exp2_datos/exp2_pix2pix/test/ai", AUTO_LABEL, 0.50, 100),
     ]
     examples = []
     for folder, ckpt, thr, jq in specs:
@@ -431,7 +495,7 @@ with gr.Blocks(title="Detector Forense IA · ETSISI-UPM") as demo:
             )
             in_model = gr.Dropdown(
                 choices=list(CHECKPOINTS.keys()),
-                value=list(CHECKPOINTS.keys())[0],
+                value=AUTO_LABEL,
                 label="Modelo / Checkpoint Forense",
             )
             with gr.Row():
