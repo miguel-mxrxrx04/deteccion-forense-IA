@@ -101,12 +101,14 @@ Para aislar el cambio de arquitectura generativa sin cambiar de tema (siempre ca
 > *"Para comprobar cómo funciona todo este pipeline en tiempo real, hemos desarrollado una consola forense interactiva (`app.py`) conectada directamente a nuestros modelos entrenados. En ella podemos cargar cualquier imagen, inspeccionar su parche nativo $64\times 64$, su residuo paso alto SRM y su espectro FFT 2D, y ver cómo cambian las compuertas de atención al simular compresión JPEG."*
 
 ### Guion rápido de 3 clics en la app (45–60 segundos):
-1. **Clic 1 — Imagen sintética limpia (`GenImage SD v1.4` con `ForensicFusionNet`):**
-   - Muestra el veredicto **SINTÉTICA (>99 %)**, las rejillas periódicas en la gráfica FFT 2D de la derecha y las barras de compuertas dando **~92 % de peso a SRM + FFT**.
-2. **Clic 2 — Simulación de compresión JPEG en directo (bajar slider `Calidad JPEG` de `100` a `50`):**
-   - Muestra cómo el espectro FFT pierde energía en los bordes exteriores por culpa de JPEG y cómo la barra azul de **Espacial RGB sube automáticamente** para sostener la detección.
-3. **Clic 3 — Transferencia a nuestra Práctica 2 (`Pix2Pix` o `DDIM` con `SRM-Only`):**
-   - Enseña cómo una cara generada por nuestros propios modelos de $64\times 64$ es detectada sin haber reentrenado el detector en caras (y ajustando el umbral a $\tau = 0,20$ en DDIM).
+Dejar el modelo en **Auto** (viene por defecto) y pulsar **Analizar Huella Forense** después de cada cambio.
+1. **Clic 1 — Cara real (`1_REAL_17268.jpg`):** veredicto **REAL**, con una probabilidad de IA del **4,0 %**.
+2. **Clic 2 — Cara de Pix2Pix (`2_IA_pix2pix_11673.jpg`):** veredicto **SINTÉTICA (97,9 %)**. En el desglose, solo la detecta el modelo 2A, que se entrenó con Pix2Pix.
+3. **Clic 3 — Cara de DDIM (`3_IA_ddim_13949.jpg`):** veredicto **SINTÉTICA (97,4 %)**. Solo la detecta el modelo 2B, que se entrenó con DDIM. Es el resultado del Experimento 2 en directo.
+
+**Opcional — Compuertas con JPEG:** con `sd14_genimage_demo.png` y la fusión del **Exp. 1**, sin compresión sale **SINTÉTICA (97,7 %)** y SRM + FFT suman el 96 % del peso. Al bajar la calidad JPEG a 50, el peso de **RGB sube del 4 % al 70 %**.
+
+> **Cuidado:** con JPEG 50 la probabilidad de esa imagen baja al **46 %** y la app la marca como **REAL**. Si se enseña, hay que explicarlo como un ejemplo del límite ante la compresión. Tampoco conviene usar `SRM-Only` con las dos caras falsas de `demo_samples/`: no las detecta (7,5 % y 6,0 %), ni siquiera con el umbral en 0,20.
 
 ---
 

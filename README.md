@@ -140,7 +140,7 @@ python -m src.explainability --checkpoint outputs/forensic_fusion/best_model.pt 
 ### Experimento 2
 
 ```bash
-# 1. Datos: descomprimir data/exp2/exp2_datos.zip
+# 1. Datos: ya vienen descomprimidos en data/exp2/exp2_datos/ (este paso solo hace falta si se borra la carpeta)
 #    (o regenerarlos con kaggle/generarexp2.ipynb a partir de los pesos de la P2)
 unzip data/exp2/exp2_datos.zip -d data/exp2/exp2_datos
 

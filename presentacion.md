@@ -125,5 +125,5 @@ Para quitar el cambio de dominio (objetos $\to$ caras) y aislar únicamente el c
    * **Exp. 2:** Tabla cruzada en CelebA (`Pix2Pix` $\leftrightarrow$ `DDIM`), destacando que `FFT` gana en transferencia cruzada entre familias (`0,7285` y `0,7595`).
    * Enseñar `fig4` (Grad-CAM espacial y espectral).
 4. **Minutos 8:30 – 10:00 | Demo en Vivo y Conclusiones (Persona 4):**
-   * Ejecutar `app.py` (`localhost:7860`): probar una imagen limpia, bajar el *slider* de JPEG a `50` para ver cambiar las compuertas en directo, y probar una cara de Práctica 2.
+   * Ejecutar `app.py` (`localhost:7860`): en modo Auto, probar la cara real, la de Pix2Pix y la de DDIM de `demo_samples/` (pasos y resultados esperados en `ESTUDIO_PRESENTACION.md`, apartado 7).
    * Cerrar con las conclusiones y limitaciones honestas (sesgo JPEG de *GenImage* y calibración de umbral OOD).
