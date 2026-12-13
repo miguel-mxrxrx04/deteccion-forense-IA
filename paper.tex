@@ -1,4 +1,4 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[conference,a4paper]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-tabla]{babel}
@@ -8,6 +8,10 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{microtype}
+\usepackage{sourcesanspro}   % letra de la portada (\sffamily)
+\usepackage{tikz}            % portada
+\usetikzlibrary{babel}
+\definecolor{etsisi}{RGB}{0,114,206}   % azul ETSISI
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 
 % Busca las figuras tanto en la raíz de Overleaf como en figuras/
@@ -16,17 +20,49 @@
 \title{Detección Forense Multimodal de Imágenes Generadas por IA mediante Residuos SRM, Análisis Espectral y Fusión Adaptativa a Escala Nativa}
 
 \author{
-\IEEEauthorblockN{Miguel Ángel Morera Hernández, Pablo Moreno, Xia Rui Dong}
+\IEEEauthorblockN{Miguel Ángel Morera Hernández, Pablo Moreno, Xia Rui Dong, Chang Zheng}
 \IEEEauthorblockA{\textit{Escuela Técnica Superior de Ingeniería de Sistemas Informáticos (ETSISI)} \\
 \textit{Universidad Politécnica de Madrid (UPM)} \\
 Madrid, España}
 }
 
 \begin{document}
+
+% ---- Portada (estilo de la plantilla «UPM Report Template», KNODIS, CC BY 4.0)
+% Necesita la imagen figuras/sello_upm.png.
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+    % Sello de la UPM como marca de agua, abajo a la derecha
+    \node[anchor=south east, inner sep=0] at (current page.south east)
+        {\includegraphics[width=0.9\paperwidth]{sello_upm.png}};
+    % Banda azul a la izquierda
+    \fill[etsisi] (current page.south west) rectangle ([xshift=23mm]current page.north west);
+    % Cabecera
+    \node[anchor=north west, align=left, font=\sffamily\large, inner sep=0]
+        at ([xshift=30mm, yshift=-37mm]current page.north west) {%
+        UNIVERSIDAD POLITÉCNICA DE MADRID\\[3.3mm]
+        \textbf{E.T.S. DE INGENIERÍA DE SISTEMAS INFORMÁTICOS}\\[3.3mm]
+        MÉTODOS GENERATIVOS\\[3.3mm]
+        \textbf{PRÁCTICA FINAL}};
+    % Título
+    \node[anchor=north west, align=left, text width=160mm, inner sep=0,
+          font=\sffamily\fontsize{34}{40}\selectfont\bfseries]
+        at ([xshift=30mm, yshift=-146mm]current page.north west) {%
+        Detección forense de\\imágenes generadas por IA};
+    % Autores y fecha
+    \node[anchor=south west, align=left, text width=160mm, font=\sffamily\large\hyphenpenalty=10000, inner sep=0]
+        at ([xshift=30mm, yshift=28mm]current page.south west) {%
+        \textbf{Desarrollado por}: Miguel Ángel Morera Hernández, Pablo Moreno, Xia Rui Dong y Chang Zheng\\[3.3mm]
+        Madrid, \today};
+\end{tikzpicture}
+\null
+\clearpage
+\setcounter{page}{1}
+
 \maketitle
 
 \begin{abstract}
-La rápida evolución de los modelos generativos profundos ---desde redes generativas antagónicas (GAN) hasta modelos de difusión latente y en espacio de píxeles--- dificulta distinguir fotografías ópticas reales de imágenes sintéticas mediante inspección visual. En este trabajo desarrollamos y evaluamos un detector forense multimodal entrenado íntegramente desde cero que integra tres representaciones físicas complementarias: el dominio espacial RGB sin submuestreo temprano, un banco fijo de 30 filtros paso alto de \textit{Spatial Rich Models} (SRM) con truncamiento no lineal y atención de canal, y una rama espectral híbrida basada en la Transformada Rápida de Fourier 2D (\texttt{fftshift}) combinada con un descriptor diferenciable de caída radial azimutal 1D. Para evitar la introducción de filtros paso bajo y armónicos periódicos artificiales derivados del remuestreo entre generadores de distinta resolución, armonizamos todo el entrenamiento y evaluación sobre parches nativos 1:1 de $64\times 64$ píxeles. En \textit{GenImage (Stable Diffusion v1.4)}, nuestro modelo híbrido (\texttt{ForensicFusionNet}) alcanza un $\text{AUC-ROC} = 0{,}9997$ ($\text{EER} = 0{,}87\,\%$) y reequilibra autónomamente sus compuertas de atención cuando la compresión JPEG destruye las altas frecuencias. Asimismo, evaluamos la generalización cruzada \textit{zero-shot} sobre nuestros propios modelos generativos entrenados en CelebAMask-HQ (una cGAN Pix2Pix y una U-Net de difusión DDIM con parametrización $\mathbf{v}$), demostrando que los residuos SRM y el espectro de Fourier sostienen la transferencia entre paradigmas generativos distintos.
+La rápida evolución de los modelos generativos profundos ---desde redes generativas antagónicas (GAN) hasta modelos de difusión latente y en espacio de píxeles--- dificulta distinguir fotografías ópticas reales de imágenes sintéticas mediante inspección visual. En este trabajo desarrollamos y evaluamos un detector forense multimodal entrenado íntegramente desde cero que integra tres representaciones físicas complementarias: el dominio espacial RGB sin submuestreo temprano, un banco fijo de 30 filtros paso alto de \textit{Spatial Rich Models} (SRM) con truncamiento no lineal y atención de canal, y una rama espectral híbrida basada en la Transformada Rápida de Fourier 2D (\texttt{fftshift}) combinada con un descriptor diferenciable de caída radial azimutal 1D. Para evitar la introducción de filtros paso bajo y armónicos periódicos artificiales derivados del remuestreo entre generadores de distinta resolución, armonizamos todo el entrenamiento y evaluación sobre parches nativos 1:1 de $64\times 64$ píxeles. En \textit{GenImage (Stable Diffusion v1.4)}, nuestro modelo híbrido (\texttt{ForensicFusionNet}) alcanza un $\text{AUC-ROC} = 0{,}9997$ ($\text{EER} = 0{,}87\,\%$) y reequilibra autónomamente sus compuertas de atención cuando la compresión JPEG destruye las altas frecuencias. Asimismo, evaluamos la generalización cruzada \textit{zero-shot} sobre nuestros propios modelos generativos entrenados en CelebAMask-HQ (una cGAN Pix2Pix y una U-Net de difusión DDIM con parametrización $\mathbf{v}$), y comprobamos que todos los detectores empeoran ante un generador no visto: los residuos SRM son los que mejor transfieren de objetos a rostros, y el espectro de Fourier, el que menos se degrada al cambiar solo de generador.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -54,9 +90,12 @@ Con la aparición de los modelos de difusión (DDPM, DDIM y difusión latente co
 \subsection{Fundamento Físico y Parches Nativos a Escala 1:1 ($64\times 64$)}
 En cualquier decodificador con sobremuestreo espacial por factor $\times 2$ ---como el generador U-Net/SPADE de nuestra cGAN Pix2Pix o el decodificador VAE de Stable Diffusion v1.4---, aumentar la resolución equivale a intercalar ceros entre muestras seguido de un filtro convolucional aprendido $g[x,y]$. En el dominio frecuencial 2D, esta operación replica el espectro base hacia la mitad de la banda de Nyquist:
 \begin{equation}
-\mathcal{F}\{u_{\uparrow 2}\}(\omega_x, \omega_y) = U(2\omega_x, 2\omega_y) \implies Y(\omega_x, \omega_y) = G(\omega_x, \omega_y)U(2\omega_x, 2\omega_y).
+\begin{split}
+\mathcal{F}\{u_{\uparrow 2}\}(\omega_x, \omega_y) &= U(2\omega_x, 2\omega_y),\\
+Y(\omega_x, \omega_y) &= G(\omega_x, \omega_y)\,U(2\omega_x, 2\omega_y).
+\end{split}
 \end{equation}
-Dado que un filtro finito ($3\times 3$ o $4\times 4$) no implementa un paso bajo ideal $\operatorname{sinc}$, sobreviven armónicos periódicos visibles como una rejilla regular en $|\mathcal{F}\{I\}|$ (Fig.~\ref{fig:fft2d}). En contraste, las fotografías reales obedecen una ley de potencias isotrópica $P_{\text{real}}(f) \propto f^{-\alpha} + \sigma_{\text{PRNU}}^2$ ($\alpha \approx 2$), mientras que el muestreo determinista DDIM con parametrización $\mathbf{v}$ actúa como un estimador MMSE condicional que atenúa la varianza estocástica de alta frecuencia (Fig.~\ref{fig:radial}).
+Dado que un filtro finito ($3\times 3$ o $4\times 4$) no implementa un paso bajo ideal $\operatorname{sinc}$, sobreviven armónicos periódicos visibles como una rejilla regular en $|\mathcal{F}\{I\}|$ (Fig.~\ref{fig:fft2d}). En contraste, las fotografías reales obedecen una ley de potencias isotrópica $P_{\text{real}}(f) \propto f^{-\alpha} + \sigma_{\text{PRNU}}^2$ ($\alpha \approx 2$), y cada generador se desvía de ella en distinta medida (Fig.~\ref{fig:radial}): en la banda de altas frecuencias, nuestra Pix2Pix queda por debajo de las caras reales ($\Delta S=-0{,}0352$), mientras que nuestra DDIM casi no se aparta de ellas ($\Delta S=-0{,}0015$).
 
 \begin{figure}[t]
     \centering
@@ -84,7 +123,7 @@ Todos los modelos se entrenan \textbf{100\,\% desde cero} (\texttt{seed=42}, sin
 \end{figure}
 
 \subsection{Experimento 1: Ablación, Robustez y Transferencia \textit{Zero-Shot}}
-Entrenamos los cuatro modelos sobre un subconjunto estratificado de \textit{GenImage (SD v1.4)} ($8\,000$ \textit{train}, $1\,500$ \textit{val}, $1\,500$ \textit{test}) con aumento de datos forense (compresión JPEG aleatoria $Q\in[50,95]$ con $p=0{,}4$ y desenfoque gaussiano suave) y evaluamos tanto en el dominio original como \textit{zero-shot} sobre $108$ muestras nativas $64\times 64$ extraídas de nuestros dos modelos generativos entrenados en CelebAMask-HQ (una cGAN Pix2Pix y una U-Net de difusión DDIM de 50 pasos).
+Entrenamos los cuatro modelos sobre un subconjunto estratificado de \textit{GenImage (SD v1.4)} ($8\,000$ \textit{train}, $1\,500$ \textit{val}, $1\,500$ \textit{test}) con aumento de datos forense (compresión JPEG aleatoria $Q\in[50,95]$ con $p=0{,}4$ y desenfoque gaussiano suave) y evaluamos tanto en el dominio original como \textit{zero-shot} sobre $108$ muestras nativas $64\times 64$ de nuestra Práctica 2: $28$ caras reales de CelebAMask-HQ y $80$ generadas por nuestros dos modelos ($18$ de Pix2Pix y $62$ de DDIM; una cGAN Pix2Pix y una U-Net de difusión DDIM de 50 pasos).
 
 \begin{table}[t]
 \centering
@@ -109,8 +148,8 @@ Entrenamos los cuatro modelos sobre un subconjunto estratificado de \textit{GenI
 De la Tabla~\ref{tab:exp1} se desprenden tres conclusiones experimentales:
 \begin{itemize}
     \item \textbf{Eficacia del prefiltrado físico:} Sobre un único parche de $64\times 64$, los residuos SRM reducen el EER más de $11\times$ frente al RGB puro ($1{,}00\,\%$ vs. $11{,}07\,\%$), y la fusión alcanza $\text{AUC}=0{,}9997$ ($\text{EER}=0{,}40\,\%$ promediando 4 cuadrantes nativos).
-    \item \textbf{Reequilibrio autónomo ante degradación:} En imágenes limpias, \texttt{forensic\_fusion} concentra el $92{,}3\,\%$ de su atención en las ramas físicas ($g_{\text{SRM}}=0{,}48$, $g_{\text{FFT}}=0{,}44$, $g_{\text{RGB}}=0{,}08$). Cuando la compresión JPEG $Q=50$ o el reescalado $0{,}5\times \to 1{,}0\times$ suprimen las altas frecuencias (degradando \texttt{fft\_only} hasta $0{,}5385$), las compuertas desplazan automáticamente el peso hacia la rama espacial RGB ($g_{\text{RGB}}=0{,}54$--$0{,}57$, Fig.~\ref{fig:gates}), preservando el rendimiento ($\text{AUC}=0{,}8885$ y $0{,}7745$).
-    \item \textbf{Transferencia OOD según arquitectura generativa:} Al cambiar de objetos naturales a rostros humanos sin reentrenar, \texttt{rgb\_only} colapsa ($\text{AUC}=0{,}38$), mientras que \texttt{srm\_only} transfiere gracias a la anulación semántica ($\text{AUC}=0{,}8056$ en Pix2Pix y $0{,}7016$ en DDIM). La mayor detectabilidad de Pix2Pix frente a DDIM confirma la hipótesis física: Stable Diffusion v1.4 y Pix2Pix comparten decodificadores convolucionales con sobremuestreo, mientras que nuestra DDIM opera directamente en píxeles $64\times 64$ sin VAE, desplazando los \textit{logits} y requiriendo recalibrar el umbral operativo ($\tau^*_{\text{EER}}=0{,}1987$, elevando el F1 de $0{,}1176$ a $0{,}6909$).
+    \item \textbf{Reequilibrio autónomo ante degradación:} En imágenes limpias, \texttt{forensic\_fusion} concentra el $92{,}3\,\%$ de su atención en las ramas físicas ($g_{\text{SRM}}=0{,}48$, $g_{\text{FFT}}=0{,}44$, $g_{\text{RGB}}=0{,}08$). Cuando la compresión JPEG $Q=50$ o el reescalado $0{,}5\times \to 1{,}0\times$ suprimen las altas frecuencias (degradando \texttt{fft\_only} hasta $0{,}5385$), las compuertas desplazan automáticamente el peso hacia la rama espacial RGB ($g_{\text{RGB}}=0{,}54$--$0{,}57$, Fig.~\ref{fig:gates}), lo que amortigua la caída ($\text{AUC}=0{,}8885$ y $0{,}7745$), aunque en ambos casos \texttt{rgb\_only} sigue siendo algo mejor.
+    \item \textbf{Transferencia OOD según arquitectura generativa:} Al cambiar de objetos naturales a rostros humanos sin reentrenar, \texttt{rgb\_only} colapsa ($\text{AUC}=0{,}38$), mientras que \texttt{srm\_only} transfiere gracias a la anulación semántica ($\text{AUC}=0{,}8056$ en Pix2Pix y $0{,}7016$ en DDIM). La mayor detectabilidad de Pix2Pix frente a DDIM es compatible con la hipótesis física: Stable Diffusion v1.4 y Pix2Pix comparten decodificadores convolucionales con sobremuestreo, mientras que nuestra DDIM opera directamente en píxeles $64\times 64$ sin VAE, desplazando los \textit{logits} y requiriendo recalibrar el umbral operativo ($\tau^*_{\text{EER}}=0{,}1987$, elevando el F1 de $0{,}1176$ a $0{,}6909$).
 \end{itemize}
 
 \begin{figure}[t]
@@ -121,7 +160,7 @@ De la Tabla~\ref{tab:exp1} se desprenden tres conclusiones experimentales:
 \end{figure}
 
 \subsection{Experimento 2: Generalización Cruzada en Dominio Facial Cerrado}
-Para aislar el cambio de dominio semántico, ejecutamos un segundo experimento entrenando los cuatro detectores directamente sobre CelebAMask-HQ ($64\times 64$) con particiones disjuntas de identidad frente a un único generador propio (Dirección A: entrenado en \textbf{Pix2Pix}, evaluado en \textbf{DDIM}; Dirección B: entrenado en \textbf{DDIM}, evaluado en \textbf{Pix2Pix}).
+En la prueba \textit{zero-shot} anterior cambian a la vez el contenido y el generador. Para aislar el efecto del generador, ejecutamos un segundo experimento entrenando los cuatro detectores directamente sobre CelebAMask-HQ ($64\times 64$) con particiones disjuntas de identidad frente a un único generador propio (Dirección A: entrenado en \textbf{Pix2Pix}, evaluado en \textbf{DDIM}; Dirección B: entrenado en \textbf{DDIM}, evaluado en \textbf{Pix2Pix}). Partimos de $3\,000$ caras del conjunto de test de la Práctica 2, que ningún generador vio al entrenar, repartidas en $2\,000$ para entrenamiento, $250$ para validación y $750$ para test. De la máscara de cada cara generamos una falsa con cada modelo, y la real y sus dos falsas quedan siempre en la misma partición. Además, cada falsa se guarda con las mismas tablas de cuantización JPEG que su real, para que el formato no delate la clase.
 
 \begin{table}[t]
 \centering
@@ -143,7 +182,7 @@ Para aislar el cambio de dominio semántico, ejecutamos un segundo experimento e
 }
 \end{table}
 
-La Tabla~\ref{tab:exp2} evidencia un resultado complementario: dentro del mismo generador, \texttt{forensic\_fusion} obtiene el mejor desempeño tanto sin pérdida ($0{,}9963$ y $0{,}9725$) como bajo JPEG $Q=50$ ($0{,}9711$ y $0{,}9019$). Sin embargo, al entrenar exclusivamente con una familia generativa y evaluar sobre la opuesta ($\text{cGAN} \leftrightarrow \text{Difusión}$), las ramas espaciales sobreajustan a las micro-texturas particulares del generador entrenado, mientras que \textbf{\texttt{fft\_only} lidera la transferencia cruzada en ambas direcciones ($\text{AUC}=0{,}7285$ y $0{,}7595$)}, confirmando que las desviaciones radiales en el dominio de Fourier constituyen el invariante más estable entre familias generativas.
+La Tabla~\ref{tab:exp2} evidencia un resultado complementario: dentro del mismo generador, \texttt{forensic\_fusion} obtiene el mejor desempeño tanto sin pérdida ($0{,}9963$ y $0{,}9725$) como bajo JPEG $Q=50$ ($0{,}9711$ y $0{,}9019$). Sin embargo, al entrenar exclusivamente con una familia generativa y evaluar sobre la opuesta ($\text{cGAN} \leftrightarrow \text{Difusión}$), las ramas espaciales sobreajustan a las micro-texturas particulares del generador entrenado, mientras que \textbf{\texttt{fft\_only} lidera la transferencia cruzada en ambas direcciones ($\text{AUC}=0{,}7285$ y $0{,}7595$)}, aunque en la dirección B la ventaja sobre \texttt{rgb\_only} es mínima ($0{,}7595$ frente a $0{,}7536$). El espectro es, por tanto, la representación que menos se degrada en esta prueba, pero ningún modelo generaliza de forma fiable a un generador no visto.
 
 \begin{figure}[t]
     \centering
@@ -152,8 +191,11 @@ La Tabla~\ref{tab:exp2} evidencia un resultado complementario: dentro del mismo 
     \label{fig:gradcam}
 \end{figure}
 
+\subsection{Aplicación Práctica}
+Como demostración desarrollamos una aplicación web local con Gradio (\texttt{app.py}). El usuario carga una imagen y la aplicación muestra la probabilidad de que sea sintética, el parche analizado, su residuo SRM, su espectro FFT y los pesos de las compuertas. También permite elegir el modelo, ajustar el umbral y simular compresión JPEG. El modo \textit{Auto} ejecuta cuatro detectores (fusión y SRM del Experimento 1, y las fusiones 2A y 2B) y se queda con la probabilidad más alta. Es una herramienta de demostración: su resultado debe interpretarse como un indicio y no como una prueba.
+
 \subsection{Conclusiones y Limitaciones}
-Entrenar detectores forenses desde cero sobre parches nativos $64\times 64$ evita distorsiones espectrales por remuestreo y demuestra una complementariedad clara: la fusión adaptativa maximiza la precisión intra-dominio y la resiliencia ante compresión JPEG, los residuos SRM permiten transferir entre dominios semánticos distintos, y el análisis espectral FFT ofrece la mayor generalización cruzada entre paradigmas generativos. Como limitaciones principales identificamos el posible sesgo de historial de compresión en \textit{GenImage} \cite{grommelt2024fake} y la descalibración del umbral fijo en difusión pura sin VAE, líneas que abren el camino hacia el entrenamiento multi-generador equilibrado y la calibración adaptativa de temperatura.
+Entrenar detectores forenses desde cero sobre parches nativos $64\times 64$ evita distorsiones espectrales por remuestreo y demuestra una complementariedad clara: la fusión adaptativa es la más precisa con el generador conocido, los residuos SRM son los que mejor transfieren de objetos a rostros, y el análisis espectral FFT es el que menos se degrada al cambiar de generador. Detectar un generador nuevo sigue siendo un problema abierto. Como limitaciones principales, cada modelo se entrenó con una sola semilla, por lo que las diferencias pequeñas no son concluyentes; la prueba \textit{zero-shot} del Experimento 1 usa solo $108$ imágenes, y en el Experimento 2 solo comparamos dos generadores. A ello se suman el posible sesgo de historial de compresión en \textit{GenImage} \cite{grommelt2024fake} y la descalibración del umbral fijo en difusión pura sin VAE, lo que abre el camino hacia el entrenamiento multi-generador equilibrado y la calibración adaptativa de temperatura.
 
 \begin{thebibliography}{9}
 \bibitem{corvi2023} R. Corvi, D. Cozzolino, G. Zingarini, G. Poggi, K. Nagano, and L. Verdoliva, ``On the detection of synthetic images generated by diffusion models,'' in \textit{Proc. IEEE ICASSP}, 2023, pp. 1--5.
