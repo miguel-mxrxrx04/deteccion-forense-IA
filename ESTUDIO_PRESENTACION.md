@@ -71,7 +71,7 @@ Entrenamos los 4 modelos sobre 8.000 parches nativos $64\times 64$ de *GenImage*
 - **Hallazgo 3 (Transferencia Zero-Shot a Práctica 2):** Al cambiar a la vez de tema (`ImageNet -> CelebA`) y de generador sin reentrenar, `rgb_only` colapsa (AUC = 0,38), mientras que **`srm_only` lidera con AUC = 0,8056 en Pix2Pix y 0,7016 en DDIM** porque sus filtros de suma nula borran el rostro y miran solo el ruido.
 
 ### Experimento 2: Cruce Puro entre Generadores en el Mismo Dominio (`Pix2Pix <-> DDIM` en CelebA)
-Para aislar el cambio de arquitectura generativa sin cambiar de tema (siempre caras $64\times 64$ con particiones disjuntas de identidad y **tablas JPEG $Q\approx 75$ igualadas** entre reales y falsas):
+Para aislar el cambio de arquitectura generativa sin cambiar de tema (siempre caras $64\times 64$ con particiones disjuntas de imágenes y **tablas JPEG $Q\approx 75$ igualadas** entre reales y falsas):
 
 | Modelo | Exp. 2A Clean (Pix2Pix) | Exp. 2A JPEG 50 | **Exp. 2A Cruzado ($\to$ DDIM)** | Exp. 2B Clean (DDIM) | Exp. 2B JPEG 50 | **Exp. 2B Cruzado ($\to$ Pix2Pix)** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -81,7 +81,7 @@ Para aislar el cambio de arquitectura generativa sin cambiar de tema (siempre ca
 | **`forensic_fusion`** | **0,9963** | **0,9711** | 0,5397 | **0,9725** | **0,9019** | 0,6895 |
 
 - **La síntesis científica que une ambos experimentos:**
-  - **Dentro del mismo generador**, `forensic_fusion` domina siempre (0,9997 en SD v1.4, 0,9963 en Pix2Pix, 0,9725 en DDIM) y resiste mejor JPEG.
+  - **Dentro del mismo generador**, `forensic_fusion` domina siempre (0,9997 en SD v1.4, 0,9963 en Pix2Pix, 0,9725 en DDIM) y en el Exp. 2 también es la mejor con JPEG $Q=50$ (en el Exp. 1, `rgb_only` resiste algo mejor JPEG $Q=75$ y $Q=50$).
   - **Cuando cambia el tema de la imagen (`ImageNet -> CelebA`, Exp. 1)**, gana **`SRM`** (0,8056) porque borra el objeto/cara y conserva la estadística local de ruido.
   - **Cuando el tema es fijo y hay compresión JPEG igualada (`CelebA -> CelebA`, Exp. 2)**, gana **`FFT`** al saltar entre GAN y Difusión (0,7285 y 0,7595), porque el espectro base de las caras es estable y las discrepancias en frecuencias medias sobreviven a JPEG $Q\approx 75$.
 

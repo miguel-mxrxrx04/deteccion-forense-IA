@@ -59,7 +59,7 @@ la minimización del error cuadrático medio $\mathbb{E}[\|\mathbf{v} - \hat{\ma
   5. **4 filtros orientados `EDGE 3x3`** ($q=4$, rotaciones $0^\circ, 90^\circ, 180^\circ, 270^\circ$).
   6. **4 filtros orientados `EDGE 5x5`** ($q=12$, rotaciones $0^\circ, 90^\circ, 180^\circ, 270^\circ$).
 
-  Todos verifican estrictamente la condición de paso alto $\sum_{i=-2}^{2}\sum_{j=-2}^{2} K^{(m)}_{i,j} = 0\;\;(\forall m \in \{1,\dots,30\})$, anulando regiones de luminancia constante o rampa suave y aislando el residuo de ruido $R^{(m)}(x, y)$:
+  Todos verifican estrictamente la condición de paso alto $\sum_{i=-2}^{2}\sum_{j=-2}^{2} K^{(m)}_{i,j} = 0\;\;(\forall m \in \{1,\dots,30\})$, anulando las regiones de luminancia constante, atenuando el contenido suave y aislando el residuo de ruido $R^{(m)}(x, y)$:
 
   $$R^{(m)}(x, y) = \operatorname{TLU}_\tau\!\left(\sum_{c \in \{R,G,B\}} w_c \,(255 \cdot I_c * K^{(m)})(x, y)\right), \qquad \operatorname{TLU}_\tau(z) = \frac{\operatorname{clamp}(z, -\tau, +\tau)}{\tau},$$
 

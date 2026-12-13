@@ -35,8 +35,8 @@ Si el profesor pregunta *«¿por qué lo hicisteis así?»*, estas son las tres 
 * **Nuestra solución:** **Cero interpolación.** Entrenamos con recortes aleatorios (`RandomCrop`) de **$64\times 64$ píxeles a escala real 1:1** sobre *GenImage*, y evaluamos nuestras caras de $64\times 64$ de Práctica 2 directamente sin tocar un solo píxel. En test *in-domain* también evaluamos promediando **4 cuadrantes nativos disjuntos** de $64\times 64$ (`4-Quad`).
 
 ### Decisión C: ¿Qué hace exactamente cada rama de `ForensicFusionNet`?
-1. **Rama `rgb_only` (2,97 M parámetros):** Red residual con *stem* `stride=1`, normalización por grupos (`GroupNorm`), activación `SiLU`, atención de canal *Squeeze-and-Excitation* (SE) y *pooling* global doble (media $\mu$ + desviación típica $\sigma$ de cada canal).
-2. **Rama `srm_only` (2,98 M parámetros):** Aplica **30 filtros paso alto congelados** de *Spatial Rich Models* ($5\times 5$, suma cero $\sum K_{i,j} = 0$). Como suman cero, cualquier zona lisa o gradiente suave se vuelve cero y **solo queda el ruido residual**. Después aplica una **Unidad Lineal Truncada (`TLU`, $\tau=3.0$)** (`clamp` entre $-3$ y $+3$) para que los bordes fuertes de la foto (ej. el contorno de una cara) no tapen las micro-huellas débiles del generador.
+1. **Rama `rgb_only` (2,97 M parámetros):** Red residual con *stem* `stride=1`, normalización por lotes (`BatchNorm`), activación `GELU`, atención de canal *Squeeze-and-Excitation* (SE) y *pooling* global doble (media $\mu$ + desviación típica $\sigma$ de cada canal).
+2. **Rama `srm_only` (2,98 M parámetros):** Aplica **30 filtros paso alto congelados** de *Spatial Rich Models* ($5\times 5$, suma cero $\sum K_{i,j} = 0$). Como suman cero, cualquier zona lisa se vuelve cero, el contenido suave se atenúa y **queda sobre todo el ruido residual**. Después aplica una **Unidad Lineal Truncada (`TLU`, $\tau=3.0$)** (`clamp` entre $-3$ y $+3$) para que los bordes fuertes de la foto (ej. el contorno de una cara) no tapen las micro-huellas débiles del generador.
 3. **Rama `fft_only` (1,53 M parámetros):**
    * Resta la media por canal y multiplica por una **ventana de Hann 2D** (para que los bordes cortados del parche $64\times 64$ no generen líneas falsas en cruz en la FFT).
    * Calcula la FFT 2D centrada (`fftshift`) en escala logarítmica $\log(|F(u,v)| + \epsilon)$ y le añade un canal de distancia al centro (*CoordConv radial*).
@@ -71,7 +71,7 @@ Entrenamos con 8.000 imágenes de *GenImage* (objetos variados + difusión laten
 ---
 
 ### Experimento 2: Entrenamiento en Dominio Facial Cerrado (CelebAMask-HQ $64\times 64$)
-Para quitar el cambio de dominio (objetos $\to$ caras) y aislar únicamente el cambio de **familia generativa**, entrenamos los 4 modelos con caras reales de CelebA frente a un generador propio (con particiones disjuntas de identidad para que no haga trampas con las máscaras) y evaluamos sobre el otro generador:
+Para quitar el cambio de dominio (objetos $\to$ caras) y aislar únicamente el cambio de **familia generativa**, entrenamos los 4 modelos con caras reales de CelebA frente a un generador propio (con particiones disjuntas de imágenes: la real y sus dos falsas van siempre juntas) y evaluamos sobre el otro generador:
 * **Exp. 2A:** Entrenado con **Pix2Pix (cGAN)** $\to$ Evaluado en **DDIM (Difusión)**.
 * **Exp. 2B:** Entrenado con **DDIM (Difusión)** $\to$ Evaluado en **Pix2Pix (cGAN)**.
 
