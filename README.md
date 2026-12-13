@@ -1,7 +1,13 @@
 # Detección Forense de Imágenes Generadas por IA
 
 Proyecto Final de **Métodos Generativos** (ETSISI — Universidad Politécnica de Madrid)  
-**Tema de referencia (`enunciado.pdf`):** *Detección forense de uso de IA* — Corvi et al., ICASSP 2023 `[8]`.
+**Tema de referencia (`enunciado.pdf`):** *Detección forense de uso de IA* — Corvi et al., ICASSP 2023 `[8]`.  
+**Autores:** Miguel Ángel Morera Hernández, Pablo Moreno, Xia Rui Dong y Chang Zheng.
+
+| Entregable | Archivo |
+| :--- | :--- |
+| Informe | `paper.pdf` (fuente: `paper.tex`) |
+| Aplicación | `app.py` (ver [Aplicación Interactiva](#aplicación-interactiva-apppy)) |
 
 ---
 
@@ -176,7 +182,7 @@ pip install -r requirements.txt
 python app.py        # abrir http://localhost:7860
 ```
 
-1. Elegir uno de los ejemplos o subir una imagen. Las tres primeras están en `demo_samples/`: una cara real, una de Pix2Pix y una de DDIM.
+1. Elegir uno de los ejemplos o subir una imagen. Las cuatro primeras están en `demo_samples/`: una cara real, una de Pix2Pix, una de DDIM y una imagen de Stable Diffusion v1.4.
 2. Pulsar **Analizar Huella Forense**. Hay que volver a pulsarlo después de cambiar el modelo, el umbral o la calidad JPEG.
 3. La app muestra la probabilidad de IA, el peso de cada rama (`g_RGB`, `g_SRM`, `g_FFT`) en los modelos de fusión, el residuo SRM y el espectro FFT.
 

@@ -25,6 +25,7 @@ tqdm>=4.66.0
 matplotlib>=3.8.0
 seaborn>=0.13.0
 gradio>=6.0.0
+python-pptx>=1.0.0  # solo para build_presentation.py
 
 # Notebooks, PDF Parsing & Testing
 jupyter>=1.0.0

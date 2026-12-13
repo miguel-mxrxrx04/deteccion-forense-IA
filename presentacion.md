@@ -13,7 +13,7 @@ Nuestro proyecto ataca el problema desde la **física de la señal y el procesam
 * **Una foto real** pasa por una lente y un sensor físico (CMOS/CCD), dejando ruido microscópico natural (*shot noise*, interpolación del filtro Bayer CFA y ruido propio del sensor PRNU).
 * **Una imagen generada por IA** nace de operaciones matemáticas en una red neuronal:
   * **GANs (como nuestra Pix2Pix de Práctica 2) y Difusión Latente (como Stable Diffusion v1.4)** usan bloques de sobremuestreo (*upsampling* / convoluciones transpuestas) que dejan **rejillas periódicas (*checkerboard artifacts*)** en las altas frecuencias.
-  * **Modelos de Difusión en espacio de píxeles (como nuestra U-Net DDIM de Práctica 2)** eliminan ruido iterativamente mediante un estimador de error cuadrático medio (MMSE), lo que **suaviza en exceso las altas frecuencias** respecto a la ley natural $1/f^\alpha$ de las cámaras reales.
+  * **Modelos de Difusión en espacio de píxeles (como nuestra U-Net DDIM de Práctica 2)** eliminan ruido iterativamente y no usan un decodificador VAE. En nuestras medidas, su energía en altas frecuencias casi no se aparta de la de las caras reales ($\Delta S_{\text{HF}} = -0,0015$, frente a $-0,0352$ en Pix2Pix), así que **su huella espectral es más débil**.
 
 **Nuestra solución:** Construimos un detector forense entrenado **desde cero** (`ForensicFusionNet`) que mira tres cosas a la vez sobre parches nativos de $64\times 64$ píxeles:
 1. **Píxeles RGB** (textura y color local).
@@ -84,7 +84,7 @@ Para quitar el cambio de dominio (objetos $\to$ caras) y aislar únicamente el c
 
 **Lo que hay que contar de esta tabla (el cierre perfecto):**
 * **Dentro del mismo generador**, `forensic_fusion` vuelve a ganar en todo (`0,9963` y `0,9725` limpio; `0,9711` y `0,9019` bajo JPEG $Q=50$).
-* **Al cruzar entre familias distintas ($\text{GAN} \leftrightarrow \text{Difusión}$)**, las ramas espaciales sobreajustan a las texturas concretas del generador visto durante el entrenamiento, mientras que **`fft_only` gana en ambas direcciones (`0,7285` y `0,7595`)**. Esto demuestra que las desviaciones en el espectro radial de Fourier son la huella más invariante cuando cambias de arquitectura generativa.
+* **Al cruzar entre familias distintas ($\text{GAN} \leftrightarrow \text{Difusión}$)**, las ramas espaciales sobreajustan a las texturas concretas del generador visto durante el entrenamiento, mientras que **`fft_only` gana en ambas direcciones (`0,7285` y `0,7595`)**. El espectro es lo que menos se degrada al cambiar de generador, aunque en la dirección B casi empata con `rgb_only` (`0,7536`) y ningún modelo generaliza de forma fiable.
 
 ---
 
@@ -115,7 +115,7 @@ Para quitar el cambio de dominio (objetos $\to$ caras) y aislar únicamente el c
 
 1. **Minutos 0:00 – 2:30 | Problema y Estado del Arte (Persona 1):**
    * Por qué detectar IA visualmente ya no basta.
-   * Diferencia física entre sensor real (PRNU), GAN/VAE (*upsampling* $\to$ rejillas FFT) y Difusión (suavizado MMSE). Cita a *Corvi et al. (ICASSP 2023)*.
+   * Diferencia física entre sensor real (PRNU), GAN/VAE (*upsampling* $\to$ rejillas FFT) y Difusión en píxeles (sin decodificador VAE, huella espectral más débil). Cita a *Corvi et al. (ICASSP 2023)*.
    * El problema de resolución ($256\times 256$ vs. $64\times 64$) y por qué prohibimos la interpolación (parches nativos 1:1).
 2. **Minutos 2:30 – 5:00 | Arquitectura desde Cero (Persona 2):**
    * Por qué descartamos ResNet preentrenada (`stride=2` borra el 75 % de altas frecuencias) y usamos *stem* `stride=1`.

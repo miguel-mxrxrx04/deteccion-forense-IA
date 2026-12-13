@@ -43,7 +43,7 @@ Por el contrario, en un modelo de difusión (p. ej., el muestreador determinista
 
 $$\mathbf{x}_t = \sqrt{\bar{\alpha}_t}\,\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\,\boldsymbol{\epsilon}, \qquad \hat{\mathbf{x}}_0 = \sqrt{\bar{\alpha}_t}\,\mathbf{x}_t - \sqrt{1 - \bar{\alpha}_t}\,\hat{\mathbf{v}}_\theta(\mathbf{x}_t, \mathbf{c}, t),$$
 
-la minimización del error cuadrático medio $\mathbb{E}[\|\mathbf{v} - \hat{\mathbf{v}}_\theta\|_2^2]$ actúa como un estimador MMSE condicional que atenúa o sobresuaviza la varianza estocástica de alta frecuencia no correlacionada (o bien introduce una envolvente espectral propia del decodificador VAE en difusión latente). Esto produce una brecha sistemática $\Delta S(r) = \bar{S}_{\text{IA}}(r) - \bar{S}_{\text{real}}(r)$ en la banda radial $r \in [0.6, 1.0]\,f_{\text{Nyquist}}$.
+la minimización del error cuadrático medio $\mathbb{E}[\|\mathbf{v} - \hat{\mathbf{v}}_\theta\|_2^2]$ actúa como un estimador MMSE condicional que, en teoría, podría atenuar o sobresuavizar la varianza estocástica de alta frecuencia no correlacionada (o bien introducir una envolvente espectral propia del decodificador VAE en difusión latente). Para comprobarlo medimos la brecha $\Delta S(r) = \bar{S}_{\text{IA}}(r) - \bar{S}_{\text{real}}(r)$ en la banda radial $r \in [0.6, 1.0]\,f_{\text{Nyquist}}$. En nuestra DDIM es casi nula ($-0,0015$), es decir, **no observamos ese suavizado**; en Pix2Pix es $-0,0352$ y en Stable Diffusion v1.4, $-0,0556$.
 
 ---
 
