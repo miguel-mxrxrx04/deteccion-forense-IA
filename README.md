@@ -167,6 +167,24 @@ Los tres cuadernos del Experimento 2 se suben **con sus salidas** como registro 
 
 ---
 
+## Aplicación Interactiva (`app.py`)
+
+Demo en Gradio que analiza una imagen con los detectores entrenados. Los `best_model.pt` necesarios ya están en `outputs/`, así que no hace falta entrenar nada:
+
+```bash
+pip install -r requirements.txt
+python app.py        # abrir http://localhost:7860
+```
+
+1. Elegir uno de los ejemplos o subir una imagen. Las tres primeras están en `demo_samples/`: una cara real, una de Pix2Pix y una de DDIM.
+2. Pulsar **Analizar Huella Forense**. Hay que volver a pulsarlo después de cambiar el modelo, el umbral o la calidad JPEG.
+3. La app muestra la probabilidad de IA, el peso de cada rama (`g_RGB`, `g_SRM`, `g_FFT`) en los modelos de fusión, el residuo SRM y el espectro FFT.
+
+- **Modo Auto (por defecto):** ejecuta cuatro modelos (fusión y SRM del Experimento 1, y las fusiones 2A y 2B del Experimento 2), muestra la probabilidad de cada uno y se queda con la más alta.
+- **Un solo modelo:** se elige en el desplegable. Para ver cómo sube `g_RGB` al bajar la calidad JPEG hay que usar la fusión del Experimento 1.
+
+---
+
 ## Artefactos Listos para el Informe en $\text{\LaTeX}$ (Overleaf)
 
 - **Tablas LaTeX (`booktabs`):** `outputs/tabla_latex_resultados.tex`

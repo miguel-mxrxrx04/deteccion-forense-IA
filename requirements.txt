@@ -24,7 +24,7 @@ tqdm>=4.66.0
 # Visualization & Interactive Demo
 matplotlib>=3.8.0
 seaborn>=0.13.0
-gradio>=4.25.0
+gradio>=6.0.0
 
 # Notebooks, PDF Parsing & Testing
 jupyter>=1.0.0
