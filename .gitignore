@@ -36,3 +36,7 @@ outputs/**/*.ckpt
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# Experimento 3: imágenes que se regeneran con src/exp3_dominio.py
+data/exp3_sd14_caras/
+outputs/exp3_dominio/revisar_real.png
