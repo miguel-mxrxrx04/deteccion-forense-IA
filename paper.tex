@@ -62,7 +62,7 @@ Madrid, España}
 \maketitle
 
 \begin{abstract}
-La rápida evolución de los modelos generativos profundos ---desde redes generativas antagónicas (GAN) hasta modelos de difusión latente y en espacio de píxeles--- dificulta distinguir fotografías ópticas reales de imágenes sintéticas mediante inspección visual. En este trabajo desarrollamos y evaluamos un detector forense multimodal entrenado íntegramente desde cero que integra tres representaciones físicas complementarias: el dominio espacial RGB sin submuestreo temprano, un banco fijo de 30 filtros paso alto de \textit{Spatial Rich Models} (SRM) con truncamiento no lineal y atención de canal, y una rama espectral híbrida basada en la Transformada Rápida de Fourier 2D (\texttt{fftshift}) combinada con un descriptor diferenciable de caída radial azimutal 1D. Para evitar la introducción de filtros paso bajo y armónicos periódicos artificiales derivados del remuestreo entre generadores de distinta resolución, armonizamos todo el entrenamiento y evaluación sobre parches nativos 1:1 de $64\times 64$ píxeles. En \textit{GenImage (Stable Diffusion v1.4)}, nuestro modelo híbrido (\texttt{ForensicFusionNet}) alcanza un $\text{AUC-ROC} = 0{,}9997$ ($\text{EER} = 0{,}87\,\%$) y reequilibra autónomamente sus compuertas de atención cuando la compresión JPEG destruye las altas frecuencias. Asimismo, evaluamos la generalización cruzada \textit{zero-shot} sobre nuestros propios modelos generativos entrenados en CelebAMask-HQ (una cGAN Pix2Pix y una U-Net de difusión DDIM con parametrización $\mathbf{v}$), y comprobamos que todos los detectores empeoran ante un generador no visto: los residuos SRM son los que mejor transfieren de objetos a rostros, y el espectro de Fourier, el que menos se degrada al cambiar solo de generador.
+La rápida evolución de los modelos generativos profundos ---desde redes generativas antagónicas (GAN) hasta modelos de difusión latente y en espacio de píxeles--- dificulta distinguir fotografías ópticas reales de imágenes sintéticas mediante inspección visual. En este trabajo desarrollamos y evaluamos un detector forense multimodal entrenado íntegramente desde cero que integra tres representaciones físicas complementarias: el dominio espacial RGB sin submuestreo temprano, un banco fijo de 30 filtros paso alto de \textit{Spatial Rich Models} (SRM) con truncamiento no lineal y atención de canal, y una rama espectral híbrida basada en la Transformada Rápida de Fourier 2D (\texttt{fftshift}) combinada con un descriptor diferenciable de caída radial azimutal 1D. Para evitar la introducción de filtros paso bajo y armónicos periódicos artificiales derivados del remuestreo entre generadores de distinta resolución, armonizamos todo el entrenamiento y evaluación sobre parches nativos 1:1 de $64\times 64$ píxeles. En \textit{GenImage (Stable Diffusion v1.4)}, nuestro modelo híbrido (\texttt{ForensicFusionNet}) alcanza un $\text{AUC-ROC} = 0{,}9997$ ($\text{EER} = 0{,}87\,\%$) y reequilibra autónomamente sus compuertas de atención cuando la compresión JPEG destruye las altas frecuencias. Asimismo, evaluamos la generalización cruzada \textit{zero-shot} sobre nuestros propios modelos generativos entrenados en CelebAMask-HQ (una cGAN Pix2Pix y una U-Net de difusión DDIM con parametrización $\mathbf{v}$), y comprobamos que todos los detectores empeoran ante un generador no visto: los residuos SRM son los que mejor transfieren de objetos a rostros, y el espectro de Fourier, el que menos se degrada al cambiar solo de generador. Con el mismo generador y otro dominio, la detección es casi perfecta sin recomprimir, pero cae con fuerza al igualar la compresión JPEG.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -188,6 +188,29 @@ En la prueba \textit{zero-shot} anterior cambian a la vez el contenido y el gene
 
 La Tabla~\ref{tab:exp2} evidencia un resultado complementario: dentro del mismo generador, \texttt{forensic\_fusion} obtiene el mejor desempeño tanto sin compresión adicional ($0{,}9963$ y $0{,}9725$) como bajo JPEG $Q=50$ ($0{,}9711$ y $0{,}9019$). Sin embargo, al entrenar exclusivamente con una familia generativa y evaluar sobre la opuesta ($\text{cGAN} \leftrightarrow \text{Difusión}$), las ramas espaciales sobreajustan a las micro-texturas particulares del generador entrenado, mientras que \textbf{\texttt{fft\_only} lidera la transferencia cruzada en ambas direcciones ($\text{AUC}=0{,}7285$ y $0{,}7595$)}, aunque en la dirección B la ventaja sobre \texttt{rgb\_only} es mínima ($0{,}7595$ frente a $0{,}7536$). El espectro es, por tanto, la representación que menos se degrada en esta prueba, pero ningún modelo generaliza de forma fiable a un generador no visto.
 
+\subsection{Experimento 3: Mismo Generador en Otro Dominio}
+Para completar la comparación mantenemos el generador y cambiamos el contenido. Evaluamos los cuatro modelos del Experimento 1, sin reentrenarlos, con $500$ caras generadas con Stable Diffusion v1.4 (PNG de $512\times 512$, 50 pasos) y $500$ fotografías reales de caras de WIDER FACE \cite{yang2016wider}. Usamos el parche central de $64\times 64$ sin reescalar, igual que en el Experimento 1.
+
+\begin{table}[t]
+\centering
+\caption{Experimento 3: AUC con el mismo generador (SD v1.4) al pasar de objetos (Exp.~1) a caras ($N=1\,000$).}
+\label{tab:exp3}
+\begin{tabular}{lcccc}
+\toprule
+\multirow{2}{*}{\textbf{Modelo}} & \multicolumn{2}{c}{\textbf{Sin recomprimir}} & \multicolumn{2}{c}{\textbf{JPEG 90}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+ & \textbf{Objetos} & \textbf{Caras} & \textbf{Objetos} & \textbf{Caras} \\
+\midrule
+\texttt{rgb\_only}        & 0,9603 & 0,7207 & 0,9415 & \textbf{0,6438} \\
+\texttt{srm\_only}        & 0,9977 & 0,9998 & 0,9493 & 0,4688 \\
+\texttt{fft\_only}        & 0,9867 & 0,9959 & 0,8634 & 0,5549 \\
+\texttt{forensic\_fusion} & \textbf{0,9997} & \textbf{1,0000} & \textbf{0,9529} & 0,5956 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sin recomprimir (Tabla~\ref{tab:exp3}), SRM, FFT y la fusión separan casi perfectamente las dos clases, mientras que RGB baja de $0{,}9603$ a $0{,}7207$. Sin embargo, al aplicar JPEG $Q=90$ a todas las imágenes, SRM, FFT y la fusión caen mucho, y SRM queda cerca del azar ($0{,}4688$): pasa de marcar como sintéticas el $2{,}6\,\%$ de las caras reales al $74{,}4\,\%$. Con objetos y la misma compresión, SRM mantenía una AUC de $0{,}9493$. Por tanto, el resultado casi perfecto no demuestra que las huellas del generador se reconozcan con independencia del contenido: las fotografías reales proceden de JPEG y las sintéticas de PNG, y esa diferencia de formato y calidad puede explicar una parte importante. Este experimento refuerza la necesidad de igualar el formato, como hicimos en el Experimento 2.
+
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig4_gradcam_espacial_espectral_aciertos_fallos.png}
@@ -199,7 +222,7 @@ La Tabla~\ref{tab:exp2} evidencia un resultado complementario: dentro del mismo 
 Como demostración desarrollamos una aplicación web local con Gradio (\texttt{app.py}). El usuario carga una imagen y la aplicación muestra la probabilidad de que sea sintética, el parche analizado, su residuo SRM, su espectro FFT y los pesos de las compuertas. También permite elegir el modelo, ajustar el umbral y simular compresión JPEG. El modo \textit{Auto} ejecuta cuatro detectores (fusión y SRM del Experimento 1, y las fusiones 2A y 2B) y se queda con la probabilidad más alta. Es una herramienta de demostración: su resultado debe interpretarse como un indicio y no como una prueba. El código fuente está disponible en \url{https://github.com/miguel-mxrxrx04/deteccion-forense-IA}.
 
 \subsection{Conclusiones y Limitaciones}
-Entrenar detectores forenses desde cero sobre parches nativos $64\times 64$ evita distorsiones espectrales por remuestreo y demuestra una complementariedad clara: la fusión adaptativa es la más precisa con el generador conocido, los residuos SRM son los que mejor transfieren de objetos a rostros, y el análisis espectral FFT es el que menos se degrada al cambiar de generador. Detectar un generador nuevo sigue siendo un problema abierto. Como limitaciones principales, cada modelo se entrenó con una sola semilla, por lo que las diferencias pequeñas no son concluyentes; la prueba \textit{zero-shot} del Experimento 1 usa solo $108$ imágenes, y en el Experimento 2 solo comparamos dos generadores. A ello se suman el posible sesgo de historial de compresión en \textit{GenImage} \cite{grommelt2024fake} y la descalibración del umbral fijo en difusión pura sin VAE, lo que abre el camino hacia el entrenamiento multi-generador equilibrado y la calibración adaptativa de temperatura.
+Entrenar detectores forenses desde cero sobre parches nativos $64\times 64$ evita distorsiones espectrales por remuestreo y demuestra una complementariedad clara: la fusión adaptativa es la más precisa con el generador conocido, los residuos SRM son los que mejor transfieren cuando cambian a la vez el contenido y el generador, y el análisis espectral FFT es el que menos se degrada al cambiar de generador. Detectar un generador nuevo sigue siendo un problema abierto. Como limitaciones principales, cada modelo se entrenó con una sola semilla, por lo que las diferencias pequeñas no son concluyentes; la prueba \textit{zero-shot} del Experimento 1 usa solo $108$ imágenes, en el Experimento 2 solo comparamos dos generadores, y en el Experimento 3 las caras reales proceden de otra fuente, con formato y calidad distintos. A ello se suman el posible sesgo de historial de compresión en \textit{GenImage} \cite{grommelt2024fake} y la descalibración del umbral fijo en difusión pura sin VAE, lo que abre el camino hacia el entrenamiento multi-generador equilibrado y la calibración adaptativa de temperatura.
 
 \begin{thebibliography}{9}
 \bibitem{corvi2023} R. Corvi, D. Cozzolino, G. Zingarini, G. Poggi, K. Nagano, and L. Verdoliva, ``On the detection of synthetic images generated by diffusion models,'' in \textit{Proc. IEEE ICASSP}, 2023, pp. 1--5.
@@ -210,6 +233,7 @@ Entrenar detectores forenses desde cero sobre parches nativos $64\times 64$ evit
 \bibitem{zhu2023genimage} M. Zhu et al., ``GenImage: A million-scale benchmark for detecting AI-generated image,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
 \bibitem{hu2018se} J. Hu, L. Shen, and G. Sun, ``Squeeze-and-excitation networks,'' in \textit{Proc. IEEE/CVF CVPR}, 2018, pp. 7132--7141.
 \bibitem{grommelt2024fake} P. Grommelt, L. Weiss, F.-J. Pfreundt, and J. Keuper, ``Fake or JPEG? Revealing common biases in generated image detection datasets,'' in \textit{Proc. ECCV Workshops}, 2024.
+\bibitem{yang2016wider} S. Yang, P. Luo, C. C. Loy, and X. Tang, ``WIDER FACE: A face detection benchmark,'' in \textit{Proc. IEEE CVPR}, 2016, pp. 5525--5533.
 \end{thebibliography}
 
 \end{document}

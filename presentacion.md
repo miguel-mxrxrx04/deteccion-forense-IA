@@ -45,9 +45,9 @@ Si el profesor pregunta *«¿por qué lo hicisteis así?»*, estas son las tres 
 
 ---
 
-## 3. Cómo leer los resultados de los Experimentos 1 y 2
+## 3. Cómo leer los resultados de los Experimentos 1, 2 y 3
 
-Hemos realizado **dos experimentos complementarios** para responder a dos preguntas distintas:
+Hemos realizado **tres experimentos complementarios** para responder a tres preguntas distintas:
 
 ### Experimento 1: Entrenamiento en *GenImage (SD v1.4)* $\to$ Robustez y *Zero-Shot* en Práctica 2
 Entrenamos con 8.000 imágenes de *GenImage* (objetos variados + difusión latente SD v1.4) y evaluamos en:
@@ -85,6 +85,19 @@ Para quitar el cambio de dominio (objetos $\to$ caras) y aislar únicamente el c
 **Lo que hay que contar de esta tabla (el cierre perfecto):**
 * **Dentro del mismo generador**, `forensic_fusion` vuelve a ganar en todo (`0,9963` y `0,9725` limpio; `0,9711` y `0,9019` bajo JPEG $Q=50$).
 * **Al cruzar entre familias distintas ($\text{GAN} \leftrightarrow \text{Difusión}$)**, las ramas espaciales sobreajustan a las texturas concretas del generador visto durante el entrenamiento, mientras que **`fft_only` gana en ambas direcciones (`0,7285` y `0,7595`)**. El espectro es lo que menos se degrada al cambiar de generador, aunque en la dirección B casi empata con `rgb_only` (`0,7536`) y ningún modelo generaliza de forma fiable.
+
+### Experimento 3: Mismo Generador, Distinto Dominio (caras de SD v1.4)
+Usamos los modelos del Experimento 1, sin reentrenarlos, con 500 caras generadas con Stable Diffusion v1.4 y 500 caras reales de WIDER FACE:
+
+| Modelo | Objetos, limpio | **Caras, limpio** | Objetos, JPEG $Q=90$ | **Caras, JPEG $Q=90$** |
+| :--- | :---: | :---: | :---: | :---: |
+| **`rgb_only`** | 0,9603 | 0,7207 | 0,9415 | **0,6438** |
+| **`srm_only`** | 0,9977 | 0,9998 | 0,9493 | 0,4688 |
+| **`fft_only`** | 0,9867 | 0,9959 | 0,8634 | 0,5549 |
+| **`forensic_fusion`** | **0,9997** | **1,0000** | **0,9529** | 0,5956 |
+
+- **En limpio**, SRM, FFT y la fusión son casi perfectas y RGB empeora.
+- **Con el mismo JPEG para todas**, caen mucho. Las caras reales vienen de JPEG y las falsas son PNG, así que el formato puede explicar una parte importante del acierto en limpio.
 
 ---
 

@@ -15,17 +15,19 @@ Proyecto Final de **Métodos Generativos** (ETSISI — Universidad Politécnica 
 
 Entrenamos **100 % desde cero** (`seed=42`, sin *backbones* preentrenados) un detector forense multimodal que estima la probabilidad de que una imagen haya sido sintetizada por un modelo generativo (**GAN** o **Difusión**) frente a una fotografía real, armonizando todo el pipeline a **parches nativos 1:1 de $64\times 64$ píxeles sin interpolación** para evaluar sin sesgos de remuestreo tanto el benchmark **GenImage (Stable Diffusion v1.4)** como nuestros propios generadores entrenados desde cero en la **Práctica 2** (cGAN SPADE-Pix2Pix y Difusión DDIM *v-prediction* sobre CelebAMask-HQ).
 
-El estudio responde experimentalmente a cuatro preguntas científicas:
+El estudio responde experimentalmente a cinco preguntas científicas:
 
 1. **¿Qué dominio físico aporta mayor evidencia forense?** Comparamos mediante un estudio de ablación controlado píxeles espaciales (`rgb_only`), residuos de ruido paso alto con 30 filtros SRM (`srm_only`), análisis frecuencial 2D + perfil azimutal 1D (`fft_only`) y nuestra fusión adaptativa por compuertas (`forensic_fusion`).
 2. **¿Cómo responde cada rama ante degradaciones post-procesado?** Evaluamos compresión **JPEG ($Q=90, 75, 50$)**, **reescalado ($0,5\times \to 1,0\times$)** y desenfoque gaussiano, analizando cómo las compuertas de atención reequilibran dinámicamente las ramas cuando desaparecen las altas frecuencias.
 3. **¿Generaliza *zero-shot* a generadores y dominios semánticos no vistos?** Evaluamos sin reentrenar sobre nuestras propias imágenes $64\times 64$ de la Práctica 2 (`real_celeba` vs. `fake_pix2pix` y `real_celeba` vs. `fake_diffusion`).
 4. **¿Generaliza entre generadores cuando el dominio es el mismo? (Experimento 2)** Fijamos el dominio (caras de CelebAMask-HQ, $64\times 64$, mismo formato JPEG) y solo cambiamos el generador: entrenamos con reales + uno de nuestros generadores de la Práctica 2 y evaluamos con el otro, en las dos direcciones.
+5. **¿Y si el generador es el mismo, pero cambia el dominio? (Experimento 3)** Evaluamos los modelos del Experimento 1, sin reentrenarlos, con caras generadas con Stable Diffusion v1.4.
 
 | | Entrenamiento | Evaluación | Qué cambia entre entrenar y evaluar |
 | :--- | :--- | :--- | :--- |
 | **Experimento 1** (preguntas 1–3) | GenImage (SD v1.4, ImageNet) | GenImage + Práctica 2 | Dominio **y** generador |
 | **Experimento 2** (pregunta 4) | Caras P2: reales + Pix2Pix, o reales + DDIM | El otro generador de la P2 | **Solo** el generador |
+| **Experimento 3** (pregunta 5) | GenImage (los modelos del Exp. 1) | Caras de SD v1.4 + caras reales de WIDER FACE | El dominio (y la fuente de las fotos reales) |
 
 
 ---
@@ -111,6 +113,19 @@ AUC-ROC sobre las 750 caras de test de cada generador (750 reales + 750 falsas).
 | **M3: `fft_only`** | 0,9047 | **0,7285** | 0,8257 | **0,7595** |
 | **M4: `forensic_fusion`** | **0,9963** | 0,5397 | **0,9725** | 0,6895 |
 
+### 5. Experimento 3: Mismo Generador, Distinto Dominio (`outputs/exp3_dominio/resultados_exp3.json`)
+
+AUC-ROC de los modelos del Experimento 1, sin reentrenar, con 500 caras reales (WIDER FACE) y 500 caras de SD v1.4. *Objetos* = test de GenImage del Experimento 1.
+
+| Modelo | Objetos, limpio | **Caras, limpio** | Objetos, JPEG $Q=90$ | **Caras, JPEG $Q=90$** |
+| :--- | :---: | :---: | :---: | :---: |
+| **M1: `rgb_only`** | 0,9603 | 0,7207 | 0,9415 | **0,6438** |
+| **M2: `srm_only`** | 0,9977 | 0,9998 | 0,9493 | 0,4688 |
+| **M3: `fft_only`** | 0,9867 | 0,9959 | 0,8634 | 0,5549 |
+| **M4: `forensic_fusion`** | **0,9997** | **1,0000** | **0,9529** | 0,5956 |
+
+> El resultado casi perfecto en limpio hay que leerlo con cuidado: las caras reales vienen de JPEG y las de SD v1.4 son PNG. Al aplicar el mismo JPEG a todas, la detección cae mucho, así que el formato y la calidad de las fotos pueden explicar una parte importante.
+
 ---
 
 ## Reproducción Completa (Paso a Paso)
@@ -159,6 +174,16 @@ python -m src.evaluate --checkpoint outputs/exp2_B_ddim_srm_only/best_model.pt \
 
 > No usar `--consolidate` para el Experimento 2: reescribe `outputs/resultados_consolidados.json` del Experimento 1.
 
+### Experimento 3
+
+```bash
+# Usa los best_model.pt del Experimento 1; no hay que entrenar. Descarga unos 3 GB y necesita GPU.
+pip install diffusers transformers accelerate
+python -m src.exp3_dominio generar --n 500   # caras con SD v1.4
+python -m src.exp3_dominio reales --n 500    # caras reales de WIDER FACE
+python -m src.exp3_dominio evaluar
+```
+
 ### Cuadernos de Kaggle (`kaggle/`)
 
 | Cuaderno | Qué hace |
@@ -168,8 +193,9 @@ python -m src.evaluate --checkpoint outputs/exp2_B_ddim_srm_only/best_model.pt \
 | `generarexp2.ipynb` | Experimento 2: genera las caras DDIM y Pix2Pix de la P2 y crea `exp2_datos.zip` + `splits.json`. |
 | `entrenaryevaluarexp2.ipynb` | Experimento 2, dirección A (`A_pix2pix`): entrena y evalúa los 4 modelos. |
 | `entrenamiento-diff.ipynb` | Experimento 2, dirección B (`B_ddim`): entrena y evalúa los 4 modelos. |
+| `exp3_dominio.ipynb` | Experimento 3: genera las caras con SD v1.4 y evalúa los 4 modelos del Experimento 1. |
 
-Los tres cuadernos del Experimento 2 se suben **con sus salidas** como registro de la ejecución.
+Los cuadernos de los Experimentos 2 y 3 se suben **con sus salidas** como registro de la ejecución.
 
 ---
 

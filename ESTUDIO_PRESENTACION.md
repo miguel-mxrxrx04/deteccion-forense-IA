@@ -54,7 +54,7 @@ Para capturar todas estas huellas a la vez, nuestra arquitectura procesa el mism
 
 ---
 
-## 5. Resultados Experimentales: Qué demuestran nuestros dos experimentos
+## 5. Resultados Experimentales: Qué demuestran nuestros tres experimentos
 
 ### Experimento 1: GenImage SD v1.4 ($N=1\,500$) + Robustez + Zero-Shot a Práctica 2
 Entrenamos los 4 modelos sobre 8.000 parches nativos $64\times 64$ de *GenImage* y los sometemos a tres pruebas:
@@ -80,9 +80,22 @@ Para aislar el cambio de arquitectura generativa sin cambiar de tema (siempre ca
 | **`fft_only`** | 0,9047 | 0,8162 | **0,7285** | 0,8257 | 0,7298 | **0,7595** |
 | **`forensic_fusion`** | **0,9963** | **0,9711** | 0,5397 | **0,9725** | **0,9019** | 0,6895 |
 
-- **La síntesis científica que une ambos experimentos:**
+### Experimento 3: Mismo Generador, Distinto Dominio (caras de SD v1.4)
+Usamos los modelos del Experimento 1, sin reentrenarlos, con 500 caras generadas con Stable Diffusion v1.4 y 500 caras reales de WIDER FACE:
+
+| Modelo | Objetos, limpio | **Caras, limpio** | Objetos, JPEG $Q=90$ | **Caras, JPEG $Q=90$** |
+| :--- | :---: | :---: | :---: | :---: |
+| **`rgb_only`** | 0,9603 | 0,7207 | 0,9415 | **0,6438** |
+| **`srm_only`** | 0,9977 | 0,9998 | 0,9493 | 0,4688 |
+| **`fft_only`** | 0,9867 | 0,9959 | 0,8634 | 0,5549 |
+| **`forensic_fusion`** | **0,9997** | **1,0000** | **0,9529** | 0,5956 |
+
+- **En limpio**, SRM, FFT y la fusión son casi perfectas y RGB empeora.
+- **Con el mismo JPEG para todas**, caen mucho. Las caras reales vienen de JPEG y las falsas son PNG, así que el formato puede explicar una parte importante del acierto en limpio.
+
+- **La síntesis científica que une los experimentos:**
   - **Dentro del mismo generador**, `forensic_fusion` domina siempre (0,9997 en SD v1.4, 0,9963 en Pix2Pix, 0,9725 en DDIM) y en el Exp. 2 también es la mejor con JPEG $Q=50$ (en el Exp. 1, `rgb_only` resiste algo mejor JPEG $Q=75$ y $Q=50$).
-  - **Cuando cambia el tema de la imagen (`ImageNet -> CelebA`, Exp. 1)**, gana **`SRM`** (0,8056) porque borra el objeto/cara y conserva la estadística local de ruido.
+  - **Cuando cambian a la vez el tema y el generador (`ImageNet -> CelebA`, Exp. 1)**, gana **`SRM`** (0,8056) porque borra el objeto/cara y conserva la estadística local de ruido.
   - **Cuando el tema es fijo y hay compresión JPEG igualada (`CelebA -> CelebA`, Exp. 2)**, gana **`FFT`** al saltar entre GAN y Difusión (0,7285 y 0,7595), porque el espectro base de las caras es estable y las discrepancias en frecuencias medias sobreviven a JPEG $Q\approx 75$.
 
 ---
