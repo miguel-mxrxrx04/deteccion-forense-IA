@@ -230,7 +230,6 @@ python app.py        # abrir http://localhost:7860
 - **Experimento 2:**
   - `outputs/resumen_exp2_A_pix2pix.csv` y `outputs/resumen_exp2_B_ddim.csv` 
   - `outputs/exp2_{A_pix2pix,B_ddim}_{rgb_only,srm_only,fft_only,forensic_fusion}/` — por modelo: curvas de entrenamiento, `metrics_summary.csv` (todas las condiciones, incluidos `OOD Pix2Pix (cGAN)` y `OOD DDIM (Diff)`), curvas ROC y matrices de confusión.
-- **Documentación matemática y guía del paper:** `EXPLICACION_TECNICA.md`
 
 ---
 
